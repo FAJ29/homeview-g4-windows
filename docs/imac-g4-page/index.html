@@ -267,8 +267,8 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
   <div class="box" style="--bc:var(--y)"><h3>Unknown</h3><ul><li>Speed: 700 MHz, 800 MHz or 1 GHz.</li><li>Memory, disk, system version.</li><li>Fan and disk noise. Dead pixels. A sinking arm.</li></ul></div>
   <div class="box" style="--bc:var(--r)"><h3>Missing</h3><ul><li>Keyboard and mouse. Any USB set works.</li><li>Pro Speakers. The base speaker still works.</li><li>Install discs. Extra work, not a blocker.</li></ul></div>
 </div>
-<h3>First-boot checklist</h3>
-<p>16 steps, about 20 minutes. Tick each one as you go; ticks stay on this phone. Steps with a red edge are deal-breakers.</p>
+<h3>Buying a used iMac G4: the checklist</h3>
+<p>Looking at a second-hand iMac G4? Run these 16 checks at the seller's place before you pay. It takes about 20 minutes. Bring a USB keyboard and mouse. Tick each step as you go; ticks stay on your phone. Steps with a red edge are deal-breakers.</p>
 <ul class="checks" id="checks"></ul>
 </div></section>
 <section class="win" id="speed"><div class="tbar"><span>The speed decides the machine</span></div><div class="wb">
@@ -630,7 +630,7 @@ const anat=`<svg viewBox="0 0 400 250" role="img" aria-label="Anatomy of the iMa
 <path d="M190 224 H288" stroke="#1f63d6" stroke-width="1.5"/><circle cx="190" cy="224" r="3" fill="#1f63d6"/><text x="292" y="220">Dome</text><text x="292" y="235" font-weight="400" fill="#4b4d5a">CPU, drive, power</text>
 </g></svg>`;
 $('anatomy').innerHTML=anat;
-const J=[['history','History','Why it is iconic','#e0a100'],['vision','The vision','Where it will live','#e8771e'],['unit','The unit','Photos and checks','#3a9b3a'],['speed','Speed switch','Pick a speed, see what unlocks','#2e7fd1'],['road','Roadmap','Eight phases','#8b3fb0'],['time','Time machine','1984 to 2006 in one dome','#d33a2c'],['community','Community','14 builds, 7 hangouts','#3a9b3a'],['zones','Smart display','Widgets, voice, AI','#2e7fd1'],['watch','Watch','23 YouTube videos','#c0352a'],['value','Value','Is it a good investment?','#2f8a2f']];
+const J=[['history','History','Why it is iconic','#e0a100'],['vision','The vision','Where it will live','#e8771e'],['unit','The unit','Photos and a buyer\'s checklist','#3a9b3a'],['speed','Speed switch','Pick a speed, see what unlocks','#2e7fd1'],['road','Roadmap','Eight phases','#8b3fb0'],['time','Time machine','1984 to 2006 in one dome','#d33a2c'],['community','Community','14 builds, 7 hangouts','#3a9b3a'],['zones','Smart display','Widgets, voice, AI','#2e7fd1'],['watch','Watch','23 YouTube videos','#c0352a'],['value','Value','Is it a good investment?','#2f8a2f']];
 $('jump').innerHTML=J.map(([id,t,d,c])=>`<a href="#${id}" style="--jc:${c}"><i></i><b>${t}</b><span>${d}</span></a>`).join('');
 /* history */
 $('why').innerHTML=[['Flat for everyone','It moved Apple from the box monitor to LCD for normal buyers. Jobs: "The CRT display is now officially dead."'],['A face that moves','The screen floats and follows you with one finger. Reviewers called it a lamp, a sunflower, Luxo Jr.'],['Design as art','It won a gold IDEA award in 2002 and sits in MoMA\'s collection.']].map(([h,p],i)=>`<div class="whyc"><span>${i+1}</span><b>${h}</b><p>${p}</p></div>`).join('');

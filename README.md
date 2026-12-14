@@ -17,7 +17,7 @@
 
 ## The iMac G4 deep-dive page
 
-An illustrated, interactive guide to the iMac G4 behind this build: history, first-boot checklist, speed switch, roadmap, community builds, 23 curated YouTube videos (history, reviews, restorations, mods), the HomeView host setup, value and limits.
+An illustrated, interactive guide to the iMac G4 behind this build: history, a checklist for buying one second-hand, speed switch, roadmap, community builds, 23 curated YouTube videos (history, reviews, restorations, mods), the HomeView host setup, value and limits.
 
 - **Live, interactive:** [open the page](https://claude.ai/artifact/PxYwQKkfMhbdTAZMrZWhMN)
 - **Source in this repo:** [docs/imac-g4-page/index.html](docs/imac-g4-page/index.html). GitHub shows HTML as code only. Download the folder and open `index.html` in a browser to use it offline.
