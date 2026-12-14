@@ -20,6 +20,7 @@
 An illustrated, interactive guide to the iMac G4 behind this build: history, a checklist for buying one second-hand, speed switch, roadmap, community builds, 23 curated YouTube videos (history, reviews, restorations, mods), the HomeView host setup, value and limits.
 
 - **Live, interactive:** [open the page](https://claude.ai/artifact/PxYwQKkfMhbdTAZMrZWhMN)
+- **3D explorer:** [iMac G4 in 3D](https://claude.ai/artifact/FhNPtzUZTAKHrNkFzegARg): rotate the model, X-ray or explode the dome, tap parts for specs, and play with a 2002-style desktop. Source: [docs/imac-g4-3d/index.html](docs/imac-g4-3d/index.html) (uses three.js from a CDN).
 - **Source in this repo:** [docs/imac-g4-page/index.html](docs/imac-g4-page/index.html). GitHub shows HTML as code only. Download the folder and open `index.html` in a browser to use it offline.
 
 | Start | HomeView host | Value |

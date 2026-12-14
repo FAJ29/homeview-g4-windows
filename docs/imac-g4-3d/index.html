@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iMac G4 in 3D</title>
+<meta name="claude:search" content="An interactive 3D model of the 2002 iMac G4, the flat-panel iMac with a floating screen on a chrome arm. Rotate and zoom it, X-ray or explode the dome to see the parts inside, move the screen, then play with a simulated early-2000s Mac desktop with windows, a Dock and a boot screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Pixelify+Sans:wght@600&family=Lucida+Grande&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eaef;--ink:#15161c;--mut:#4b4d5a;--line:#a9abb6;--aqua:#1f63d6;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header,section{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding-top:18px}
+h1{font:600 clamp(32px,6vw,48px)/1.05 "Pixelify Sans",sans-serif;margin:0 0 6px;color:var(--aqua)}
+h2{font-size:26px;line-height:1.2;margin:34px 0 6px}
+.lede{margin:0 0 14px;color:var(--mut);max-width:66ch}
+.back{font-size:15px}
+a{color:var(--aqua)}
+/* viewer */
+.stage{position:relative;height:min(68vh,640px);min-height:380px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#dfe1e8 60%,#c9ccd6 100%);border:1px solid var(--line);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600}
+.modes{position:absolute;left:10px;top:10px;display:flex;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:1px 1px 0 rgba(0,0,0,.15)}
+.modes button{font:600 15px "IBM Plex Sans",sans-serif;border:0;border-right:1px solid #d0d2da;background:linear-gradient(#fff,#e6e8ee);padding:0 14px;min-height:44px;color:var(--ink);cursor:pointer}
+.modes button:last-child{border-right:0}
+.modes button[aria-pressed=true]{background:linear-gradient(#5aa0ff,#1f63d6);color:#fff}
+.hint{position:absolute;right:10px;bottom:10px;font-size:13px;color:var(--mut);background:rgba(255,255,255,.8);padding:4px 8px;border-radius:10px}
+.pin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:var(--aqua);color:#fff;font:700 14px/26px "IBM Plex Sans",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);cursor:pointer;padding:0}
+.pin[aria-pressed=true]{background:#e8771e}
+.info{position:absolute;left:10px;right:10px;bottom:10px;max-width:460px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:10px;padding:10px 40px 12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.info b{display:block;font-size:18px}.info p{margin:4px 0 0;font-size:15.5px;line-height:1.45}
+.info{max-height:48%;overflow-y:auto}
+.spec{width:100%;border-collapse:collapse;margin:8px 0 0;font-size:14.5px}.spec td{padding:5px 6px;border-top:1px solid #e0e2e8;vertical-align:top}.spec td:first-child{color:var(--mut);width:38%;font-weight:600}
+.sn{font-size:12.5px!important;color:var(--mut);margin-top:6px!important}
+@media(min-width:760px){.info{left:auto;right:10px;bottom:52px;width:380px}}
+.info button{position:absolute;right:6px;top:6px;width:32px;height:32px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mut)}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 18px;margin:12px 0 6px}
+.ctrls label{display:flex;flex-direction:column;font-size:15px;font-weight:600}
+.ctrls input{width:100%;height:44px;accent-color:var(--aqua)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.btn{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(#fff,#dfe2ea);color:var(--ink);cursor:pointer;box-shadow:0 1px 0 #fff inset}
+.btn:focus-visible,.modes button:focus-visible,.pin:focus-visible{outline:3px solid #e8771e;outline-offset:2px}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.parts button{font:600 14px "IBM Plex Sans",sans-serif;min-height:40px;padding:0 12px;border:1px solid #c9ccd6;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.parts button i{font-style:normal;display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:var(--aqua);color:#fff;font-size:12px;margin-right:6px;text-align:center}
+.parts button[aria-pressed=true]{border-color:#e8771e;background:#fff4ea}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+/* desktop */
+.mon{max-width:820px;margin:10px auto 0;background:linear-gradient(#fafafa,#e9e9ec);border:1px solid #bdbec6;border-radius:18px;padding:3.2% 3.2% 5%;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.fit{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#000;border-radius:3px}
+.os{position:absolute;left:0;top:0;width:1024px;height:768px;transform-origin:0 0;font:13px/1.3 "Lucida Grande","Helvetica Neue",Arial,sans-serif;color:#000;user-select:none;-webkit-user-select:none;overflow:hidden;background:#2c63b8}
+.wall{position:absolute;inset:0;background:radial-gradient(ellipse 120% 60% at 30% 110%,#9fd0ff 0%,rgba(159,208,255,0) 55%),radial-gradient(ellipse 90% 40% at 80% 20%,rgba(255,255,255,.35),rgba(255,255,255,0) 60%),linear-gradient(160deg,#1a3f9a 0%,#2f74d0 45%,#5ea7ef 70%,#1d4aa8 100%)}
+.wall::after{content:"";position:absolute;left:-10%;right:-10%;top:42%;height:40%;border-radius:50%;border-top:28px solid rgba(255,255,255,.22);transform:rotate(-8deg)}
+.mbar{position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(#fdfdfd,#e8e8e8);border-bottom:1px solid #a0a0a0;display:flex;align-items:center;gap:2px;padding:0 10px;z-index:900;font-size:14px}
+.mbar span{padding:2px 9px;border-radius:2px;cursor:default}
+.mbar .ap{font-size:16px;color:#1f63d6;cursor:pointer}
+.mbar .ap.on,.mbar span.on{background:#3874d8;color:#fff}
+.mbar b{padding:2px 9px}
+.mbar .clk{margin-left:auto}
+.menu{position:absolute;top:22px;left:10px;width:220px;background:rgba(250,250,250,.97);border:1px solid #9a9a9a;box-shadow:0 6px 14px rgba(0,0,0,.35);padding:4px 0;z-index:950;font-size:14px}
+.menu div{padding:3px 18px;cursor:pointer}.menu div:hover{background:#3874d8;color:#fff}
+.menu hr{border:0;border-top:1px solid #ccc;margin:4px 0}
+.icon{position:absolute;width:86px;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.8);cursor:pointer}
+.icon svg{display:block;margin:0 auto 3px}
+.icon.sel span{background:#3874d8;border-radius:8px;padding:0 5px}
+.win{position:absolute;background:#ececec;background-image:repeating-linear-gradient(0deg,#f4f4f4 0 2px,#e9e9e9 2px 4px);border:1px solid #8a8a8a;border-radius:6px 6px 4px 4px;box-shadow:0 10px 28px rgba(0,0,0,.45);overflow:hidden;transition:transform .28s ease,opacity .28s ease}
+.win.min{transform:scale(.05) translateY(3600px);opacity:0;pointer-events:none}
+.tb{height:24px;display:flex;align-items:center;padding:0 8px;background:linear-gradient(#f6f6f6,#d4d4d4);border-bottom:1px solid #9a9a9a;cursor:move;position:relative}
+.win.back .tb{opacity:.75}
+.tb i{width:14px;height:14px;border-radius:50%;margin-right:6px;display:inline-block;border:1px solid rgba(0,0,0,.3);cursor:pointer;box-shadow:inset 0 3px 3px rgba(255,255,255,.7)}
+.tb .c{background:radial-gradient(circle at 50% 70%,#ff8b7d,#d8261a)}.tb .m{background:radial-gradient(circle at 50% 70%,#ffe08a,#e0a100)}.tb .z{background:radial-gradient(circle at 50% 70%,#9be38f,#3a9b3a)}
+.tb span{position:absolute;left:0;right:0;text-align:center;pointer-events:none;font-size:13px}
+.wb{padding:12px;font-size:13px}
+.about{width:300px;text-align:center}
+.about h3{margin:6px 0 2px;font:400 22px "Lucida Grande",Arial,sans-serif}
+.about .x{font-size:44px;font-weight:700;color:#2a63c4;line-height:1;margin:6px 0 0}
+.about table{margin:10px auto 6px;font-size:12px;text-align:left}.about td{padding:1px 4px}
+.ab{display:inline-block;padding:3px 14px;border-radius:12px;border:1px solid #6d8fc7;background:linear-gradient(#e7f0ff,#9cc3ff 50%,#6aa3f5 51%,#bfe0ff);font-size:12px;cursor:pointer}
+.finder{width:430px}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;border:1px solid #aaa;padding:12px;height:180px}
+.fgrid div{text-align:center;font-size:11px}
+.itunes{width:420px}
+.lcd{background:linear-gradient(#e6ecd6,#cdd6b6);border:1px solid #8b9472;border-radius:8px;padding:6px 10px;text-align:center;font-size:12px;margin-bottom:8px}
+.vis{display:flex;align-items:flex-end;gap:3px;height:110px;background:#000;border-radius:4px;padding:6px}
+.vis i{flex:1;background:linear-gradient(#c86bff,#3fe0ff);border-radius:2px;height:20%;transition:height .15s}
+.stick{width:220px;background:#fff9a8;border-color:#c9b74a}
+.stick .tb{background:linear-gradient(#fff6a0,#f0e06a)}
+.stick textarea{width:100%;height:120px;border:0;background:transparent;font:14px "Marker Felt","Comic Sans MS",cursive;resize:none;outline:none}
+.prefs{width:380px}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pgrid div{text-align:center;font-size:11px}.pgrid svg{display:block;margin:0 auto 3px}
+.dock{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:6px;padding:6px 10px 4px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.55);border-radius:10px 10px 0 0;z-index:800}
+.dock button{border:0;background:none;padding:0;cursor:pointer;position:relative;transition:transform .15s}
+.dock button:hover{transform:translateY(-8px) scale(1.25)}
+.dock button.run::after{content:"";position:absolute;left:50%;bottom:-4px;width:0;height:0;border:4px solid transparent;border-bottom-color:#111;transform:translateX(-50%)}
+.dock .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.6);margin:0 4px}
+.boot{position:absolute;inset:0;background:#c8c8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:26px}
+.boot.done{display:none}
+.spin{width:28px;height:28px;border-radius:50%;border:4px solid #8a8a8a;border-top-color:#2b2b2b;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+.welcome{font:300 54px "Helvetica Neue",Arial,sans-serif;color:#1f63d6}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.win{transition:none}.dock button{transition:none}}
+footer{max-width:1240px;margin:30px auto 40px;padding:0 16px;font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+<a class="back" href="https://claude.ai/artifact/PxYwQKkfMhbdTAZMrZWhMN">← iMac G4 deep dive</a>
+<h1>iMac G4 in 3D</h1>
+<p class="lede">Spin it, zoom in, X-ray the dome and pull the parts apart. Then boot the desktop below and click around a 2002 Mac.</p>
+</header>
+<section>
+<div class="stage" id="stage">
+  <div class="load" id="load">Loading the 3D model…</div>
+  <div class="modes" role="group" aria-label="View mode">
+    <button type="button" data-m="out" aria-pressed="true">Outside</button>
+    <button type="button" data-m="xray" aria-pressed="false">X-ray</button>
+    <button type="button" data-m="exp" aria-pressed="false">Exploded</button>
+  </div>
+  <div class="hint" id="hint">Drag to rotate · pinch or scroll to zoom</div>
+  <div id="pins"></div>
+  <div class="info" id="info" hidden><b id="infoT"></b><p id="infoP"></p><table class="spec" id="infoS"></table><p class="sn" id="infoN">Specs from public spec sheets and teardowns; values vary by model year.</p><button type="button" id="infoX" aria-label="Close">×</button></div>
+</div>
+<div class="ctrls">
+  <label>Explode the dome<input type="range" id="exp" min="0" max="100" value="0"></label>
+  <label>Screen tilt<input type="range" id="tilt" min="-5" max="30" value="8"></label>
+  <label>Screen height<input type="range" id="ht" min="0" max="100" value="45"></label>
+</div>
+<div class="btns">
+  <button type="button" class="btn" id="reset">Reset view</button>
+  <button type="button" class="btn" id="spinB" aria-pressed="false">Turntable</button>
+  <button type="button" class="btn" id="front">Front</button>
+  <button type="button" class="btn" id="side">Side</button>
+  <button type="button" class="btn" id="top">Top</button>
+</div>
+<ul class="parts" id="parts"></ul>
+<p class="note">A simplified model of the 15 inch version, drawn from public photos and teardowns, not to exact scale. Tap any part, or a number, for what it does and its specs.</p>
+</section>
+
+<section>
+<h2>The desktop, as it looked</h2>
+<p class="lede">A Mac OS X 10.2 style desktop, drawn in the browser. Click the Apple menu, open apps from the Dock, drag windows around, and restart to see the boot.</p>
+<div class="mon"><div class="fit" id="fit"><div class="os" id="os">
+  <div class="wall"></div>
+  <div class="mbar"><span class="ap" id="apl" aria-label="Apple menu"></span><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span><span class="clk" id="clk"></span></div>
+  <div class="menu" id="menu" hidden>
+    <div data-a="about">About This Mac</div><hr><div data-a="prefs">System Preferences…</div><div data-a="dock">Dock ▸</div><hr><div data-a="sleep">Sleep</div><div data-a="restart">Restart…</div><div data-a="shut">Shut Down…</div>
+  </div>
+  <div class="icon" id="hd" style="right:24px;top:40px"></div>
+  <div class="icon" id="docs" style="right:24px;top:140px"></div>
+  <div id="wins"></div>
+  <div class="dock" id="dock"></div>
+  <div class="boot" id="boot"></div>
+</div></div></div>
+</section>
+<footer>Fan-made model and desktop, not affiliated with Apple. Part notes come from public teardowns and spec sheets. <a href="https://claude.ai/artifact/PxYwQKkfMhbdTAZMrZWhMN">Read the full iMac G4 deep dive</a>.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const appleSVG=(s=16,c='currentColor')=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.1-1.2 2.9-2.4.9-1.3 1.3-2.6 1.3-2.7-.1 0-2.3-.9-2.3-3.7zM14 5.1c.7-.8 1.1-1.9 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>`;
+
+/* ---------- 3D ---------- */
+const PARTS=[
+ ['screen','The screen','A 15 inch LCD with 1024 × 768 pixels, in 4:3. Thin, light and bright for 2002, when most desks still had a heavy box monitor.'],
+ ['arm','The chrome arm','Stainless steel with a spring inside that balances the screen. It tilts, swivels and rises with one finger. The video and power cables run through it.'],
+ ['dome','The dome','A white half-ball, about 27 cm across. The whole computer lives in here, and the white plastic is what yellows in sunlight.'],
+ ['fan','The fan','One quiet fan near the top. Air comes in at the bottom edge and leaves through the vent under the arm.'],
+ ['drive','Optical drive','A tray-loading drive at the front of the dome: CD-RW, Combo (DVD + CD-RW) or SuperDrive (burns DVDs), depending on the model.'],
+ ['cpu','Processor and heat sink','A PowerPC G4 at 700 MHz, 800 MHz or 1 GHz, under a big metal heat sink. The speed decides if it can start Mac OS 9.'],
+ ['board','Logic board','Sits at the bottom of the dome. It carries the graphics chip, the ports at the back and the memory slots.'],
+ ['hdd','Hard drive','A 3.5 inch IDE disk, 40 to 80 GB. The easiest upgrade: an SSD on an IDE adapter makes it fast and silent.'],
+ ['psu','Power supply','Built in, so there is no power brick. After 20 years it is one of the parts that can fail.'],
+ ['ram','Memory','Two slots: one under the bottom plate, one inside. Max it out for Tiger or Leopard.'],
+ ['air','AirPort slot','Room for an original AirPort Wi-Fi card under the bottom plate. Many units never had one, so plan on Ethernet.'],
+ ['spk','Speaker','A small speaker in the dome. Apple Pro Speakers could plug in for real sound.'],
+];
+const SPEC={"screen": [["Size", "15 inch, 4:3"], ["Resolution", "1024 × 768"], ["Type", "Active-matrix LCD, lamp backlight"], ["Connection", "Video runs up through the arm"]], "arm": [["Material", "Stainless steel"], ["Tilt", "About 35°"], ["Swivel", "About 180°"], ["Height", "Rises or drops about 18 cm"], ["Inside", "A balancing spring, plus the screen cables"]], "dome": [["Diameter", "About 27 cm"], ["Material", "White polycarbonate"], ["Holds", "Board, drive, disk, power, fan"], ["Access", "Bottom plate with four screws"]], "fan": [["Count", "One"], ["Airflow", "In at the bottom edge, out at the top vent"], ["Sound", "Quiet when clean; noisy when dusty"]], "drive": [["Loading", "Front tray"], ["Options", "CD-RW, Combo (DVD-ROM + CD-RW) or SuperDrive (burns DVDs)"], ["Eject", "Eject key, or F12 on a PC keyboard"]], "cpu": [["Chip", "PowerPC G4"], ["Speeds", "700 MHz, 800 MHz or 1 GHz (15 inch)"], ["Level 2 cache", "256 KB on the chip"], ["System bus", "100 MHz (2002), 133 MHz (2003)"], ["Mac OS 9 start", "2002 700/800 MHz only"]], "board": [["Graphics", "NVIDIA GeForce2 MX on 2002 models; a GeForce FX on 2003 models"], ["USB", "3 ports: 1.1 on 2002, 2.0 on 2003"], ["FireWire", "2 × FireWire 400"], ["Network", "10/100 Ethernet, 56k modem"], ["Other ports", "Mini-VGA out, audio out, Pro Speakers jack"]], "hdd": [["Form", "3.5 inch"], ["Interface", "Ultra ATA (IDE)"], ["Size", "40, 60 or 80 GB"], ["Upgrade", "SSD on an IDE adapter"]], "psu": [["Type", "Internal, no power brick"], ["Input", "Mains, through the back of the dome"], ["Age risk", "Capacitors can fail after 20 years"]], "ram": [["Slots", "2: one under the bottom plate, one inside"], ["Type", "PC133 SDRAM (2002) or PC2700 DDR (2003)"], ["Maximum", "1 GB"]], "air": [["Slot", "Under the bottom plate"], ["Card", "AirPort, 802.11b (2002) or AirPort Extreme, 802.11g (2003)"], ["Today", "Most routers still talk 802.11b/g, but WPA2 support is patchy"]], "spk": [["Built in", "A small speaker in the dome"], ["Add-on", "Apple Pro Speakers, through their own jack"], ["Line out", "3.5 mm headphone jack"]]};
+const PI={};PARTS.forEach((p,i)=>PI[p[0]]=i);
+$('parts').innerHTML=PARTS.map((p,i)=>`<li><button type="button" data-k="${p[0]}" aria-pressed="false"><i>${i+1}</i>${p[1]}</button></li>`).join('');
+
+if(!window.THREE){$('load').textContent='The 3D library did not load. Try again on a fresh connection.';}
+else{
+const stage=$('stage');
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+stage.prepend(R.domElement);$('load').remove();
+const scene=new THREE.Scene();
+if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;}
+const cam=new THREE.PerspectiveCamera(35,1,1,600);
+const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.minDistance=28;ctl.maxDistance=180;ctl.maxPolarAngle=Math.PI*.95;ctl.enablePan=false;
+const home=()=>{cam.position.set(62,44,92);ctl.target.set(0,19,0);ctl.update()};home();
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8bcc8,.55));
+const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(30,60,40);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xdfe8ff,.35);fill.position.set(-40,20,-30);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(400,64),new THREE.MeshStandardMaterial({color:0xd3d6de,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(15,48),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.12}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;scene.add(shadow);
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.35,metalness:0},o));
+const white=M(0xf7f7f5,{roughness:.18});
+const domeMat=M(0xf7f7f5,{roughness:.15,transparent:true,opacity:1});
+const chrome=M(0xdadde3,{metalness:1,roughness:.12});
+const tag=(m,k)=>{m.userData.k=k;return m};
+const body=new THREE.Group();scene.add(body);
+/* dome */
+const dome=tag(new THREE.Mesh(new THREE.SphereGeometry(13.5,72,28,0,Math.PI*2,0,Math.PI/2),domeMat),'dome');dome.scale.y=.78;dome.position.y=.7;body.add(dome);
+const rim=tag(new THREE.Mesh(new THREE.CylinderGeometry(13.5,13.1,.7,72),M(0xbfc2ca,{roughness:.5})),'dome');rim.position.y=.35;body.add(rim);
+const vent=tag(new THREE.Mesh(new THREE.TorusGeometry(2.6,.25,10,40),M(0xb9bcc4)),'fan');vent.rotation.x=Math.PI/2;vent.position.y=11.15;body.add(vent);
+/* screen */
+const scr=new THREE.Group();body.add(scr);
+const rr=(w,h,r)=>{const s=new THREE.Shape();s.moveTo(-w/2+r,-h/2);s.lineTo(w/2-r,-h/2);s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);s.lineTo(w/2,h/2-r);s.quadraticCurveTo(w/2,h/2,w/2-r,h/2);s.lineTo(-w/2+r,h/2);s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);s.lineTo(-w/2,-h/2+r);s.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);return s};
+const bz=new THREE.ExtrudeGeometry(rr(36,30.5,2.2),{depth:2.2,bevelEnabled:true,bevelThickness:.5,bevelSize:.5,bevelSegments:4,curveSegments:10});bz.translate(0,0,-1.1);
+scr.add(tag(new THREE.Mesh(bz,white),'screen'));
+const cv=document.createElement('canvas');cv.width=1024;cv.height=768;const g2=cv.getContext('2d');
+const drawScreen=()=>{const g=g2;let gr=g.createLinearGradient(0,0,1024,768);gr.addColorStop(0,'#1a3f9a');gr.addColorStop(.5,'#2f74d0');gr.addColorStop(.75,'#5ea7ef');gr.addColorStop(1,'#1d4aa8');g.fillStyle=gr;g.fillRect(0,0,1024,768);
+ g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=40;g.beginPath();g.ellipse(560,520,700,190,-.14,Math.PI*1.05,Math.PI*1.95);g.stroke();
+ g.fillStyle='#f3f3f3';g.fillRect(0,0,1024,26);g.fillStyle='#111';g.font='600 17px Helvetica,Arial';g.fillText('  Finder   File   Edit   View   Go   Window   Help',20,19);
+ const d=new Date();g.fillText(d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),930,19);
+ g.fillStyle='rgba(255,255,255,.35)';g.fillRect(250,690,524,74);const cols=['#3fa9f5','#e8e8e8','#7d4cdb','#33a852','#f2a33a','#9aa0a6','#d0d0d0'];cols.forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(268+i*72,700,56,56,10):g.rect(268+i*72,700,56,56);g.fill()});
+ g.fillStyle='#fff';g.font='700 46px Helvetica,Arial';g.fillText('-4°',80,150);g.font='22px Helvetica,Arial';g.fillText('Light snow',80,185);};
+drawScreen();const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
+const disp=tag(new THREE.Mesh(new THREE.PlaneGeometry(30.4,22.8),new THREE.MeshBasicMaterial({map:tex,toneMapped:false})),'screen');disp.position.set(0,1.3,1.66);scr.add(disp);
+const hub=tag(new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,1.2,40),chrome),'arm');hub.rotation.x=Math.PI/2;hub.position.set(0,0,-1.9);scr.add(hub);
+/* arm (rebuilt on height change) */
+let armMesh=null,neck=null;
+const buildArm=h=>{if(armMesh){body.remove(armMesh);armMesh.geometry.dispose()}
+ const top=new THREE.Vector3(0,26+h*.1,-5.2);
+ const c=new THREE.CatmullRomCurve3([new THREE.Vector3(0,10.6,-1.5),new THREE.Vector3(0,15,-6.2),new THREE.Vector3(0,(15+top.y)/2,-7.6),top]);
+ armMesh=tag(new THREE.Mesh(new THREE.TubeGeometry(c,48,.95,16,false),chrome),'arm');body.add(armMesh);
+ scr.position.set(0,top.y+.2,-3.2+0);return top};
+if(!neck){neck=tag(new THREE.Mesh(new THREE.CylinderGeometry(1.6,2,1.4,32),chrome),'arm');neck.position.set(0,10.9,-1.5);body.add(neck)}
+/* internals */
+const inner=new THREE.Group();scene.add(inner);
+const box=(k,w,h,d,c,x,y,z,o)=>{const m=tag(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o)),k);m.position.set(x,y,z);m.userData.home=m.position.clone();inner.add(m);return m};
+box('board',19,.35,17,0x2f7d3a,0,1.2,0,{roughness:.6});
+for(let i=0;i<6;i++)box('board',1.2,.5,.8,0x222222,-7+i*2.6,1.6,7.4);
+const cpu=box('cpu',6,1.2,6,0xb9bec7,-1,2.1,-1,{metalness:.8,roughness:.3});
+for(let i=0;i<8;i++)box('cpu',.25,2.2,5.6,0xc9ced6,-3.6+i*.75,3.8,-1,{metalness:.8,roughness:.3});
+box('drive',12.5,1.3,12,0x4a4d56,0,6.4,2.2,{roughness:.5});
+box('drive',8,.3,.4,0x15161c,0,6.4,8.3);
+box('hdd',6.5,1.6,9.5,0x9aa0aa,-6.3,2.6,-2.5,{metalness:.6,roughness:.35});
+box('psu',5.5,3,7.5,0x6b6f79,6.2,3.1,-2.4,{metalness:.4,roughness:.4});
+box('ram',6.5,.25,2.2,0x1f5fbf,5.6,1.6,4.6);
+box('ram',.25,2.6,6,0x2a7a3a,-2.5,2.9,5.2);
+box('air',5,.3,4,0x8b3fb0,-6.5,1.6,4.2);
+const fan=tag(new THREE.Mesh(new THREE.CylinderGeometry(3,3,1.4,32),M(0x3a3c44)),'fan');fan.position.set(0,9.2,-1);fan.userData.home=fan.position.clone();inner.add(fan);
+const blades=new THREE.Group();blades.position.copy(fan.position);blades.position.y+=.8;blades.userData.home=blades.position.clone();for(let i=0;i<7;i++){const b=tag(new THREE.Mesh(new THREE.BoxGeometry(2.6,.12,.8),M(0x5c5f69)),'fan');b.position.x=1.3;const p=new THREE.Group();p.rotation.y=i*Math.PI*2/7;p.add(b);blades.add(p)}inner.add(blades);
+const spk=tag(new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,1.2,28),M(0x2a2c36)),'spk');spk.position.set(6.6,2.2,4.6);spk.rotation.x=Math.PI/2;spk.userData.home=spk.position.clone();inner.add(spk);
+const DIR={board:[0,0,-1.3],cpu:[-.3,.6,-1],drive:[0,.4,1.4],hdd:[-1.4,.2,-.4],psu:[1.4,.2,-.4],ram:[.6,0,1],air:[-1,0,1],fan:[0,1.2,-.3],spk:[1.3,0,1]};
+/* state */
+let mode='out',ex=0,tilt=8,ht=45,turn=false,sel=null;
+const applyTilt=()=>{scr.rotation.x=-tilt*Math.PI/180};
+const applyHt=()=>{buildArm(ht);applyTilt()};applyHt();
+const applyEx=()=>{const t=ex/100;body.position.y=t*16;inner.children.forEach(m=>{const k=m.userData.k||(m.children[0]&&m.children[0].userData.k);const d=DIR[k]||[0,0,0];const h=m.userData.home;if(h)m.position.set(h.x+d[0]*t*11,h.y+d[1]*t*11,h.z+d[2]*t*11)});
+ const see=mode!=='out'||t>0;domeMat.opacity=see?.16:1;domeMat.depthWrite=!see;rim.material.transparent=see;rim.material.opacity=see?.3:1;inner.visible=see;};
+const setMode=m=>{if(m==='exp'&&mode!=='exp'){cam.position.set(70,62,122);ctl.target.set(0,25,0);ctl.update()}mode=m;document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(m==='exp'&&ex<60){ex=70;$('exp').value=70}if(m!=='exp'&&ex>0&&m==='out'){ex=0;$('exp').value=0}if(m==='xray'){ex=0;$('exp').value=0}applyEx();pinsOn=m!=='out'};
+let pinsOn=false;
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+$('exp').addEventListener('input',e=>{ex=+e.target.value;if(ex>0&&mode==='out'){mode='exp';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==='exp'));pinsOn=true}applyEx()});
+$('tilt').addEventListener('input',e=>{tilt=+e.target.value;applyTilt()});
+$('ht').addEventListener('input',e=>{ht=+e.target.value;applyHt()});
+$('reset').addEventListener('click',()=>{home();setMode('out');tilt=8;ht=45;$('tilt').value=8;$('ht').value=45;applyHt();showInfo(null)});
+$('spinB').addEventListener('click',e=>{turn=!turn;e.target.setAttribute('aria-pressed',turn);ctl.autoRotate=turn;ctl.autoRotateSpeed=1.6});
+const view=(x,y,z)=>{cam.position.set(x,y,z);ctl.target.set(0,19,0);ctl.update()};
+$('front').addEventListener('click',()=>view(0,24,105));$('side').addEventListener('click',()=>view(105,24,0));$('top').addEventListener('click',()=>view(0,120,6));
+/* pins */
+const PINPOS={screen:[0,12,1],arm:[0,0,0],dome:[9,7,6],fan:[0,9.5,-1],drive:[0,6.8,7],cpu:[-1,4.8,-1],board:[7,1.3,-6],hdd:[-6.3,3.4,-2.5],psu:[6.2,4.6,-2.4],ram:[5.6,1.8,4.6],air:[-6.5,1.8,4.2],spk:[6.6,2.2,5.4]};
+const pinsEl=$('pins');pinsEl.innerHTML=PARTS.map((p,i)=>`<button type="button" class="pin" data-k="${p[0]}" aria-label="${p[1]}" aria-pressed="false">${i+1}</button>`).join('');
+const v=new THREE.Vector3();
+const pinWorld=k=>{const p=PINPOS[k];if(k==='screen'){v.set(0,8,2);return scr.localToWorld(v)}if(k==='arm'){v.set(0,(41+ht*.1)/2+body.position.y,-7.6);return v}if(k==='dome'){v.set(p[0],p[1]+body.position.y,p[2]);return v}
+ const t=ex/100,d=DIR[k]||[0,0,0];v.set(p[0]+d[0]*t*11,p[1]+d[1]*t*11,p[2]+d[2]*t*11);return v};
+const showInfo=k=>{sel=k;$('info').hidden=!k;document.querySelectorAll('.pin,.parts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));if(k){const p=PARTS[PI[k]];$('infoT').textContent=`${PI[k]+1}. ${p[1]}`;$('infoP').textContent=p[2];const tb=$('infoS');tb.innerHTML='';(SPEC[k]||[]).forEach(([a,b])=>{const r=tb.insertRow();r.insertCell().textContent=a;r.insertCell().textContent=b});$('infoN').hidden=!SPEC[k];$('hint').hidden=true;
+  const inside=!['screen','arm','dome'].includes(k);if(inside&&mode==='out')setMode('xray')}};
+pinsEl.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)showInfo(b.dataset.k)});
+$('parts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showInfo(b.dataset.k)});
+$('infoX').addEventListener('click',()=>showInfo(null));
+/* picking */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2();let down=null;
+R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=R.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);
+ const targets=[];scene.traverse(o=>{if(o.isMesh&&o.userData.k&&o.visible&&(o.parent.visible!==false))targets.push(o)});
+ let hits=ray.intersectObjects(targets,false).filter(h=>{let p=h.object;while(p){if(p.visible===false)return false;p=p.parent}return true});
+ if(mode!=='out')hits=hits.filter(h=>h.object.userData.k!=='dome');
+ showInfo(hits[0]?hits[0].object.userData.k:null)});
+/* loop */
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=0;
+const loop=t=>{requestAnimationFrame(loop);if(!reduce&&inner.visible)blades.rotation.y+=.12;ctl.update();R.render(scene,cam);
+ if(t-last>60000){last=t;drawScreen();tex.needsUpdate=true}
+ const r=stage.getBoundingClientRect();[...pinsEl.children].forEach(b=>{const k=b.dataset.k;const show=pinsOn||['screen','arm','dome'].includes(k)&&mode==='out'&&false;const w=pinWorld(k).clone().project(cam);b.hidden=!(pinsOn)||w.z>1;b.style.left=((w.x+1)/2*r.width)+'px';b.style.top=((1-w.y)/2*r.height)+'px'})};
+requestAnimationFrame(loop);
+}
+
+/* ---------- desktop ---------- */
+const os=$('os'),fit=$('fit');
+const scale=()=>{os.style.transform=`scale(${fit.clientWidth/1024})`};new ResizeObserver(scale).observe(fit);scale();
+$('apl').innerHTML=appleSVG(16,'#1f63d6');
+const hdSVG=`<svg width="56" height="48" viewBox="0 0 56 48"><rect x="4" y="12" width="48" height="26" rx="4" fill="#d9dce2" stroke="#7a7d86"/><rect x="4" y="30" width="48" height="8" rx="3" fill="#b8bcc6"/><circle cx="44" cy="34" r="2" fill="#3fdc5a"/></svg>`;
+const folderSVG=c=>`<svg width="52" height="44" viewBox="0 0 52 44"><path d="M3 8h17l4 5h25v26H3z" fill="${c}" stroke="#5a7fb8"/><rect x="3" y="15" width="46" height="24" rx="2" fill="${c}" opacity=".85"/></svg>`;
+$('hd').innerHTML=hdSVG+'<span>Macintosh HD</span>';$('docs').innerHTML=folderSVG('#8ec1ff')+'<span>Documents</span>';
+const tick=()=>{$('clk').textContent=new Date().toLocaleTimeString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})};tick();setInterval(tick,20000);
+const DI={
+ finder:`<svg width="48" height="48" viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="8" fill="#6db3ff"/><path d="M24 2h14a8 8 0 0 1 8 8v28a8 8 0 0 1-8 8H24z" fill="#e8f2ff"/><path d="M24 2c-4 10-4 20 0 44" stroke="#123" stroke-width="2" fill="none"/><circle cx="15" cy="18" r="2.5" fill="#123"/><circle cx="33" cy="18" r="2.5" fill="#123"/><path d="M13 32q11 7 22 0" stroke="#123" stroke-width="2" fill="none"/></svg>`,
+ itunes:`<svg width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#e9eef5" stroke="#9aa4b4"/><circle cx="24" cy="24" r="13" fill="#7d4cdb"/><path d="M28 14v14a4 4 0 1 1-2-3.5V17l-8 2v11a4 4 0 1 1-2-3.5V16z" fill="#fff"/></svg>`,
+ notes:`<svg width="48" height="48" viewBox="0 0 48 48"><rect x="6" y="6" width="36" height="36" fill="#fff59a" stroke="#c9b74a"/><path d="M12 16h24M12 22h24M12 28h16" stroke="#a89a3a" stroke-width="2"/></svg>`,
+ prefs:`<svg width="48" height="48" viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="8" fill="#9aa0a6"/><circle cx="24" cy="24" r="11" fill="none" stroke="#e8e8e8" stroke-width="5" stroke-dasharray="4 3"/><circle cx="24" cy="24" r="5" fill="#e8e8e8"/></svg>`,
+ about:`<svg width="48" height="48" viewBox="0 0 48 48"><rect x="10" y="4" width="28" height="22" rx="2" fill="#f4f4f4" stroke="#999"/><rect x="13" y="7" width="22" height="16" fill="#3a78d8"/><path d="M24 26v10" stroke="#bbb" stroke-width="3"/><path d="M12 44a12 7 0 0 1 24 0z" fill="#f4f4f4" stroke="#999"/></svg>`,
+ trash:`<svg width="48" height="48" viewBox="0 0 48 48"><path d="M10 12h28l-3 32H13z" fill="rgba(230,240,255,.7)" stroke="#8a96a8"/><path d="M8 12h32" stroke="#8a96a8" stroke-width="3"/><path d="M18 18v20M24 18v20M30 18v20" stroke="#a9b3c4"/></svg>`};
+const W={
+ about:['About This Mac','about',()=>`<div class="wb">${appleSVG(64,'#7d8796')}<div class="x">X</div><h3>Mac OS X</h3><div>Version 10.2.8</div><table><tr><td>Processor</td><td>800 MHz PowerPC G4</td></tr><tr><td>Memory</td><td>512 MB SDRAM</td></tr><tr><td>Startup Disk</td><td>Macintosh HD</td></tr></table><span class="ab" data-a="close">More Info…</span></div>`,330,140],
+ finder:['Macintosh HD','finder',()=>`<div class="wb"><div class="fgrid">${[['Applications','#8ec1ff'],['Library','#8ec1ff'],['System','#8ec1ff'],['Users','#8ec1ff'],['Documents','#b3d7ff'],['Music','#c9b3ff'],['Pictures','#9fe0a8'],['Read Me.rtf','#fff']].map(([n,c])=>`<div>${folderSVG(c)}${n}</div>`).join('')}</div><div style="margin-top:6px;font-size:11px;text-align:center">8 items, 31.2 GB available</div></div>`,160,90],
+ itunes:['iTunes','itunes',()=>`<div class="wb"><div class="lcd"><b>Now playing</b><br><span id="song">Track 1 · Clocks</span><br><span id="pos">0:00</span></div><div class="vis" id="vis">${'<i></i>'.repeat(18)}</div></div>`,420,180],
+ notes:['Stickies','stick',()=>`<div class="wb"><textarea aria-label="Sticky note">Things to try on this Mac:
+• Restart from the Apple menu
+• Drag this note around
+• Open iTunes</textarea></div>`,90,330],
+ prefs:['System Preferences','prefs',()=>`<div class="wb"><div class="pgrid">${['Desktop','Dock','Displays','Sound','Network','Energy Saver','Startup Disk','Date & Time'].map((n,i)=>`<div><svg width="38" height="38" viewBox="0 0 38 38"><rect x="3" y="3" width="32" height="32" rx="7" fill="${['#3a78d8','#9aa0a6','#2fa0c8','#e8771e','#3a9b3a','#e0a100','#7a7d86','#c0352a'][i]}"/></svg>${n}</div>`).join('')}</div></div>`,520,120]};
+let z=10,open={};
+const front=w=>{w.style.zIndex=++z;document.querySelectorAll('.win').forEach(x=>x.classList.toggle('back',x!==w))};
+const openW=k=>{if(open[k]){open[k].classList.remove('min');front(open[k]);return}const [t,c,html,x,y]=W[k];const w=document.createElement('div');w.className='win '+c;w.style.left=x+'px';w.style.top=y+'px';w.innerHTML=`<div class="tb"><i class="c" data-a="close" title="Close"></i><i class="m" data-a="min" title="Minimise"></i><i class="z"></i><span>${t}</span></div>${html()}`;$('wins').appendChild(w);open[k]=w;front(w);markDock();
+ w.addEventListener('pointerdown',()=>front(w));
+ w.addEventListener('click',e=>{const a=e.target.dataset.a;if(a==='close'){w.remove();delete open[k];markDock()}if(a==='min')w.classList.add('min')});
+ const tb=w.querySelector('.tb');tb.addEventListener('pointerdown',e=>{if(e.target.tagName==='I')return;const s=fit.clientWidth/1024,ox=e.clientX,oy=e.clientY,l=w.offsetLeft,tp=w.offsetTop;tb.setPointerCapture(e.pointerId);const mv=ev=>{w.style.left=Math.max(-200,Math.min(900,l+(ev.clientX-ox)/s))+'px';w.style.top=Math.max(22,Math.min(700,tp+(ev.clientY-oy)/s))+'px'};const up=()=>{tb.removeEventListener('pointermove',mv);tb.removeEventListener('pointerup',up)};tb.addEventListener('pointermove',mv);tb.addEventListener('pointerup',up)});
+ if(k==='itunes')music()};
+let mt=null;const music=()=>{clearInterval(mt);let s=0;const songs=['Clocks','Hey Ya!','Seven Nation Army','Lose Yourself','Hella Good'];mt=setInterval(()=>{if(!open.itunes){clearInterval(mt);return}s++;const p=$('pos'),v=$('vis');if(!p)return;p.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s%30===0)$('song').textContent=`Track ${s/30+1} · ${songs[(s/30)%songs.length]}`;[...v.children].forEach(i=>i.style.height=(15+Math.random()*85)+'%')},500)};
+const DOCK=[['finder','Finder'],['itunes','iTunes'],['notes','Stickies'],['prefs','System Preferences'],['about','About This Mac'],['sep'],['trash','Trash']];
+$('dock').innerHTML=DOCK.map(([k,n])=>k==='sep'?'<span class="sep"></span>':`<button type="button" data-k="${k}" title="${n}" aria-label="${n}">${DI[k]}</button>`).join('');
+const markDock=()=>document.querySelectorAll('.dock button').forEach(b=>b.classList.toggle('run',!!open[b.dataset.k]||b.dataset.k==='finder'));markDock();
+$('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(k==='trash'){return}openW(k)});
+$('hd').addEventListener('dblclick',()=>openW('finder'));$('hd').addEventListener('click',e=>{document.querySelectorAll('.icon').forEach(i=>i.classList.toggle('sel',i===e.currentTarget))});
+$('docs').addEventListener('click',e=>{document.querySelectorAll('.icon').forEach(i=>i.classList.toggle('sel',i===e.currentTarget))});$('docs').addEventListener('dblclick',()=>openW('finder'));
+const menu=$('menu');
+$('apl').addEventListener('click',e=>{e.stopPropagation();menu.hidden=!menu.hidden;$('apl').classList.toggle('on',!menu.hidden)});
+os.addEventListener('click',()=>{if(!menu.hidden){menu.hidden=true;$('apl').classList.remove('on')}});
+const boot=$('boot');
+const bootSeq=(off)=>{boot.classList.remove('done');boot.style.background=off?'#000':'#c8c8c8';boot.innerHTML='';Object.values(open).forEach(w=>w.remove());open={};markDock();
+ if(off){boot.innerHTML=`<button class="ab" id="pw" style="font-size:16px;padding:8px 18px">Press the power button</button>`;$('pw').addEventListener('click',()=>bootSeq(false));return}
+ setTimeout(()=>{boot.innerHTML=`${appleSVG(110,'#6d6f78')}<div class="spin"></div>`},300);
+ setTimeout(()=>{boot.style.background='linear-gradient(160deg,#1a3f9a,#5ea7ef)';boot.innerHTML='<div class="welcome" style="color:#fff">Welcome to Mac OS X</div>'},2600);
+ setTimeout(()=>{boot.classList.add('done');openW('notes')},4300)};
+menu.addEventListener('click',e=>{const a=e.target.dataset.a;menu.hidden=true;$('apl').classList.remove('on');if(a==='about')openW('about');if(a==='prefs')openW('prefs');if(a==='restart')bootSeq(false);if(a==='shut')bootSeq(true);if(a==='sleep'){boot.classList.remove('done');boot.style.background='#000';boot.innerHTML='<div style="color:#555">Sleeping. Click to wake.</div>';boot.onclick=()=>{boot.onclick=null;boot.classList.add('done')}}});
+/* boot when the desktop scrolls into view */
+let booted=false;const io=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!booted){booted=true;bootSeq(false)}},{threshold:.4});io.observe(fit);
+boot.innerHTML=`${appleSVG(110,'#6d6f78')}`;
+}
+</script>
+</body>
+</html>
