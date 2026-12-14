@@ -208,6 +208,18 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
 .vid b{font-size:17px;line-height:1.3}.vid span{font-size:15px;color:var(--mut);line-height:1.45}
 .vid small{font-size:13.5px;color:var(--aqua);font-weight:600}
 .vid:active{transform:translate(1px,1px)}
+.vision{background:#fff}
+.vstage{position:relative;background:#f3f3f6}
+.vstage img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;margin:0 auto}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.88);font:700 26px/1 "IBM Plex Sans",sans-serif;color:var(--ink);cursor:pointer;box-shadow:1px 1px 0 rgba(0,0,0,.2)}
+.vnav.prev{left:8px}.vnav.next{right:8px}
+.vcount{position:absolute;right:8px;bottom:8px;background:rgba(21,22,28,.75);color:#fff;font:600 13px/1 "IBM Plex Sans",sans-serif;padding:5px 8px;border-radius:10px}
+.vthumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;scroll-snap-type:x mandatory}
+.vthumbs button{flex:0 0 112px;scroll-snap-align:start;border:2px solid transparent;border-radius:6px;background:#fff;padding:0;cursor:pointer;text-align:left;overflow:hidden;box-shadow:1px 1px 0 rgba(0,0,0,.18)}
+.vthumbs button[aria-pressed=true]{border-color:var(--aqua)}
+.vthumbs img{display:block;width:100%;height:66px;object-fit:cover;background:#f3f3f6}
+.vthumbs span{display:block;font:600 12.5px/1.25 "IBM Plex Sans",sans-serif;padding:5px 6px 6px;color:var(--ink)}
+.vthumbs small{display:block;font-size:11px;color:var(--mut);font-weight:400}
 </style>
 </head>
 <body>
@@ -227,7 +239,9 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
 <section class="win" id="vision"><div class="tbar"><span>The vision · where it will live</span></div><div class="wb">
 <h2>On the TV desk, next to the Sonos</h2>
 <p>The plan: the iMac sits under the living-room TV, facing the sofa. It shows the weather, the bus, the power price and what Sonos is playing, and it dims when a movie starts.</p>
-<figure class="vision"><img id="visionImg" src="images/vision-imac.jpg" alt="AI concept render: an iMac G4 on a white TV bench beside a Sonos speaker, under a wall-mounted TV" width="1400" height="788"><figcaption id="visionCap">AI concept render made with ChatGPT, not a photo. The iMac G4 on the TV bench, beside the Sonos.</figcaption></figure>
+<figure class="vision"><div class="vstage"><img id="visionImg" src="images/vision-imac.jpg" alt="" width="1400" height="788"><button type="button" class="vnav prev" id="vPrev" aria-label="Previous render">‹</button><button type="button" class="vnav next" id="vNext" aria-label="Next render">›</button><span class="vcount" id="vCount"></span></div><figcaption id="visionCap"></figcaption></figure>
+<div class="vthumbs" id="vThumbs" role="group" aria-label="Choose a point of view"></div>
+<p class="cap">All eight are AI concept renders made with ChatGPT, not photos. The four studio views show a wide screen and an invented port row: an AI concept, not the exact 15 inch model.</p>
 </div></section>
 <section class="win" id="history"><div class="tbar"><span>History · why it is iconic</span></div><div class="wb">
 <h2>The computer that looked like a sunflower</h2>
@@ -795,5 +809,24 @@ const V=[
 const vc=([g,id,t,d,ch])=>`<a class="vid" data-g="${g}" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="--vc:${VG[g][1]}"><div class="th"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="pl" aria-hidden="true"></span><span class="gt">${VG[g][0]}</span></div><div class="vb"><b>${t}</b><span>${d}</span>${ch?`<small>${ch}</small>`:''}</div></a>`;
 $('vids').innerHTML=V.map(vc).join('');
 document.querySelectorAll('#vidFilter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#vidFilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;document.querySelectorAll('#vids .vid').forEach(v=>v.hidden=!(f==='all'||v.dataset.g===f))}));}
+
+/* vision gallery */
+{const VS=[
+['vision-imac','Sofa view','In the room','The iMac G4 on the TV bench, beside the Sonos, under the wall TV.'],
+['vision-room-front','Straight on','In the room','The whole wall from the sofa: TV, white bench, iMac, guitar, and the desk on the left.'],
+['vision-room-left','From the left','In the room','A wider angle from the sofa corner, with the desk corner in view.'],
+['vision-room-desk','Past the desk','In the room','Looking along the wall from behind the desk chair toward the iMac.'],
+['vision-studio-front','Front three-quarter','Studio','The floating screen on its chrome arm. AI concept, not the exact model.'],
+['vision-studio-side','Side','Studio','The arm in profile: how far the screen floats. AI concept, not the exact model.'],
+['vision-studio-back','Back and ports','Studio','The back of the screen and the port row on the dome. AI concept, not the exact model: the real port layout differs.'],
+['vision-studio-top','From above','Studio','Top view: the dome, the speaker holes and the arm. AI concept, not the exact model.'],
+];
+let vi=0;const im=$('visionImg'),cap=$('visionCap');
+const show=i=>{vi=(i+VS.length)%VS.length;const v=VS[vi];im.src=`images/${v[0]}.jpg`;im.alt=`AI concept render, ${v[2].toLowerCase()}: ${v[1]}. ${v[3]}`;cap.innerHTML=`<b>${v[1]}</b> · ${v[2]}. ${v[3]} AI render, not a photo.`;$('vCount').textContent=`${vi+1} / ${VS.length}`;document.querySelectorAll('#vThumbs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===vi))};
+$('vThumbs').innerHTML=VS.map((v,i)=>`<button type="button" aria-pressed="false" data-i="${i}"><img src="images/${v[0]}.jpg" alt="" loading="lazy"><span>${v[1]}<small>${v[2]}</small></span></button>`).join('');
+document.querySelectorAll('#vThumbs button').forEach(b=>b.addEventListener('click',()=>show(+b.dataset.i)));
+$('vPrev').addEventListener('click',()=>show(vi-1));$('vNext').addEventListener('click',()=>show(vi+1));
+let tx=null;im.parentElement.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});im.parentElement.addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>40)show(vi+(d<0?1:-1));tx=null});
+show(0);}
 
 </script></body></html>
