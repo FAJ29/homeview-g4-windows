@@ -197,12 +197,23 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
 .hvart svg{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-radius:6px;margin-bottom:10px}
 .chart svg{display:block;width:100%;max-width:640px;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
 .three .box p{margin:0;font-size:16px}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.vid{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:2px 2px 0 rgba(0,0,0,.15)}
+.vid .th{position:relative;aspect-ratio:16/9;background:#2a2c36 center/cover no-repeat}
+.vid .th img{display:block;width:100%;height:100%;object-fit:cover}
+.vid .pl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:38px;border-radius:10px;background:rgba(192,53,42,.92);display:flex;align-items:center;justify-content:center}
+.vid .pl::after{content:"";border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid .gt{position:absolute;left:8px;top:8px;font:700 12px/1 "IBM Plex Sans",sans-serif;color:#fff;padding:5px 7px;border-radius:3px;background:var(--vc)}
+.vid .vb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
+.vid b{font-size:17px;line-height:1.3}.vid span{font-size:15px;color:var(--mut);line-height:1.45}
+.vid small{font-size:13.5px;color:var(--aqua);font-weight:600}
+.vid:active{transform:translate(1px,1px)}
 </style>
 </head>
 <body>
 <div id="prog" aria-hidden="true"></div>
 <nav class="menubar" aria-label="Sections"><span class="logo" aria-hidden="true"></span>
-<a href="#top">Start</a><a href="#history">History</a><a href="#unit">The unit</a><a href="#speed">Speed</a><a href="#road">Roadmap</a><a href="#time">Time machine</a><a href="#community">Community</a><a href="#zones">Smart display</a><a href="#flow">Flow</a><a href="#ai">AI</a><a href="#value">Value</a><a href="#catch">The catch</a><a href="#src">Sources</a></nav>
+<a href="#top">Start</a><a href="#history">History</a><a href="#unit">The unit</a><a href="#speed">Speed</a><a href="#road">Roadmap</a><a href="#time">Time machine</a><a href="#community">Community</a><a href="#watch">Watch</a><a href="#zones">Smart display</a><a href="#flow">Flow</a><a href="#ai">AI</a><a href="#value">Value</a><a href="#catch">The catch</a><a href="#src">Sources</a></nav>
 <a href="#top" id="totop" aria-label="Back to top">▲</a>
 <main>
 <header id="top" class="hero">
@@ -323,6 +334,19 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
 <div class="cards grp-keep" id="artKeep"></div>
 <div class="zonehead grp-gut" style="--zc:var(--r)"><i></i><h3>Guts out: the famous mods</h3></div>
 <div class="cards grp-gut" id="artGut"></div>
+</div></section>
+<section class="win" id="watch"><div class="tbar"><span>Watch · the iMac G4 on YouTube</span></div><div class="wb">
+<h2>Twenty-three videos worth an evening</h2>
+<p>From the 2002 launch to builds that put an M4 inside. Tap a card to open it on YouTube. Pick a group to filter.</p>
+<div class="seg small" role="group" aria-label="Filter videos" id="vidFilter">
+  <button type="button" data-f="all" aria-pressed="true">All</button>
+  <button type="button" data-f="hist" aria-pressed="false">History</button>
+  <button type="button" data-f="today" aria-pressed="false">Reviews, today</button>
+  <button type="button" data-f="fix" aria-pressed="false">Inside and restore</button>
+  <button type="button" data-f="mod" aria-pressed="false">Mods</button>
+</div>
+<div class="vids" id="vids"></div>
+<p class="cap">Found by YouTube search in December 2026. Titles are as listed on YouTube; the notes under them describe the topic, not a review of each video. Channel names are given only where another source confirms them. Two titles, "HomeView G4 build video" and "HDMI board swap in an iMac G4", are descriptions: those videos could not be opened from here.</p>
 </div></section>
 <section class="win" id="zones"><div class="tbar"><span>Zones 1 to 3 · The smart display</span></div><div class="wb">
 <h2>From the box, to past the edge, to over the wall</h2>
@@ -592,7 +616,7 @@ const anat=`<svg viewBox="0 0 400 250" role="img" aria-label="Anatomy of the iMa
 <path d="M190 224 H288" stroke="#1f63d6" stroke-width="1.5"/><circle cx="190" cy="224" r="3" fill="#1f63d6"/><text x="292" y="220">Dome</text><text x="292" y="235" font-weight="400" fill="#4b4d5a">CPU, drive, power</text>
 </g></svg>`;
 $('anatomy').innerHTML=anat;
-const J=[['history','History','Why it is iconic','#e0a100'],['vision','The vision','Where it will live','#e8771e'],['unit','The unit','Photos and checks','#3a9b3a'],['speed','Speed switch','Pick a speed, see what unlocks','#2e7fd1'],['road','Roadmap','Eight phases','#8b3fb0'],['time','Time machine','1984 to 2006 in one dome','#d33a2c'],['community','Community','14 builds, 7 hangouts','#3a9b3a'],['zones','Smart display','Widgets, voice, AI','#2e7fd1'],['value','Value','Is it a good investment?','#2f8a2f']];
+const J=[['history','History','Why it is iconic','#e0a100'],['vision','The vision','Where it will live','#e8771e'],['unit','The unit','Photos and checks','#3a9b3a'],['speed','Speed switch','Pick a speed, see what unlocks','#2e7fd1'],['road','Roadmap','Eight phases','#8b3fb0'],['time','Time machine','1984 to 2006 in one dome','#d33a2c'],['community','Community','14 builds, 7 hangouts','#3a9b3a'],['zones','Smart display','Widgets, voice, AI','#2e7fd1'],['watch','Watch','23 YouTube videos','#c0352a'],['value','Value','Is it a good investment?','#2f8a2f']];
 $('jump').innerHTML=J.map(([id,t,d,c])=>`<a href="#${id}" style="--jc:${c}"><i></i><b>${t}</b><span>${d}</span></a>`).join('');
 /* history */
 $('why').innerHTML=[['Flat for everyone','It moved Apple from the box monitor to LCD for normal buyers. Jobs: "The CRT display is now officially dead."'],['A face that moves','The screen floats and follows you with one finger. Reviewers called it a lamp, a sunflower, Luxo Jr.'],['Design as art','It won a gold IDEA award in 2002 and sits in MoMA\'s collection.']].map(([h,p],i)=>`<div class="whyc"><span>${i+1}</span><b>${h}</b><p>${p}</p></div>`).join('');
@@ -740,5 +764,36 @@ const KC=[
 ['Keep the paper trail','Photograph About This Mac, the serial and every upgrade. Keep receipts. A buyer pays more for a documented, working machine.','<rect x="100" y="44" width="100" height="126" rx="4" fill="#fff" stroke="#8a8c98" stroke-width="2"/>${[0,1,2,3,4].map(i=>`<rect x="114" y="${64+i*18}" width="${[72,60,70,50,64][i]}" height="6" rx="3" fill="#c9cad2"/>`).join("")}<circle cx="190" cy="150" r="16" fill="#2f8a2f"/><path d="M182 150 L188 156 L199 143" stroke="#fff" stroke-width="3.5" fill="none"/>'],
 ];
 $('keepCards').innerHTML=KC.map(([t,p,g])=>`<article class="card">${scene(new Function('return `'+g+'`')(),'#f3f3f6')}<div class="cb"><b class="t">${t}</b><p>${p}</p></div></article>`).join('');
+
+/* watch: YouTube videos */
+{const VG={hist:['History','#e0a100'],today:['Reviews, today','#2e7fd1'],fix:['Inside and restore','#3a9b3a'],mod:['Mods','#c0352a']};
+const V=[
+['hist','cMV6glb23kg','Macworld San Francisco 2002: The New iMac G4','Steve Jobs unveils the floating screen on stage.',''],
+['hist','RyvEgHo5sTU','Apple: iMac G4 and iLife Introduction (2002)','The launch pitch, with the iLife apps that came with it.',''],
+['hist','-rz6UdZwvow','Overview of iMac G4 2002','A walk around the machine and its specs.',''],
+['today','b7_qTGZjNOs','Apple iMac G4: Retro Review','What it was like then, and how it holds up now.',''],
+['today','cu7h9tIofxA','Mac OS 9 and Apple iMac G4. Retro Review','The machine running Mac OS 9, the era it was built for.',''],
+['today','eakAVFm8r-M','YouTube on G4 iMac in 2026','Can a 2002 iMac still play YouTube? A 2026 test.','2026'],
+['today','SXRTBvmic20','Utiliser un Mac G4 en 2026, c\'est possible ?','"Using a G4 Mac in 2026: possible?" In French.','2026'],
+['today','jPcNpDWOcMQ','Apple iMac G4: First Boot Up and Test in 6 Years!','A long-stored unit powered on for the first time.',''],
+['fix','iVuHsxNrYg4','Inside the iMac G4','What sits under the dome.',''],
+['fix','I4cJONQCnzg','iMac G4 Take-Apart','Opening the base step by step.',''],
+['fix','eWBuYpV9F94','Restoring an iMac G4','Cleaning and repair of a tired unit.',''],
+['fix','h4PB1CvXE58','iMac G4 SSD and RAM Upgrade','The two upgrades that make it quick and quiet.',''],
+['fix','RuufeKknp58','Repairing and upgrading a 700MHz iMac G4','A slow 2002 model, fixed and upgraded.',''],
+['fix','H-sJdAPAxA4','Upgrading a Neglected iMac G4','A rough find brought back.',''],
+['mod','Mor11DgKxvs','HomeView G4 build video','The smart-display build this page plans: a host PC draws, the G4 shows.','The HomeView G4 builder'],
+['mod','WFTQ9OsPQyY','The M4-Powered iMac G4: Update!','A Mac mini M4 inside the dome, with a DockLite board.','Probably: Action Retro'],
+['mod','hJKcwH7tMW4','HDMI board swap in an iMac G4','Swapping the logic board so the screen takes HDMI.',''],
+['mod','fnQqCyA1r9o','Juicy Crumb DockLite Installation Tutorial','How the board swap is done, start to finish.',''],
+['mod','aWcOTN7orEg','I Perfected the iMac G4','A modern rebuild of the floating screen.',''],
+['mod','Q0GRYfBOR-Y','Building the ULTIMATE iMac G4','An all-out modern build in the original shell.',''],
+['mod','542qfrbfQ6c','Upgrading the Apple iMac G4 with an Intel NUC','A PC inside the dome. Episode 589.','element14 presents'],
+['mod','hHX9jB2jeUU','Build a 3D-printed iMac G4 with a Mac mini and an old iPad','No G4 harmed: a printed replica.',''],
+['mod','NGjzfMJ2aJw','20" Touchscreen iMac G4 / Apple Cinema Display','A touch screen on the 20 inch model.',''],
+];
+const vc=([g,id,t,d,ch])=>`<a class="vid" data-g="${g}" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener" style="--vc:${VG[g][1]}"><div class="th"><img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="pl" aria-hidden="true"></span><span class="gt">${VG[g][0]}</span></div><div class="vb"><b>${t}</b><span>${d}</span>${ch?`<small>${ch}</small>`:''}</div></a>`;
+$('vids').innerHTML=V.map(vc).join('');
+document.querySelectorAll('#vidFilter button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#vidFilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;document.querySelectorAll('#vids .vid').forEach(v=>v.hidden=!(f==='all'||v.dataset.g===f))}));}
 
 </script></body></html>
