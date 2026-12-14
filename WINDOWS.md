@@ -150,6 +150,92 @@ In a **normal** PowerShell window (not Administrator):
 3. Restart the PC. Without logging in, check the G4: the screen comes back within about a minute.
 4. To remove the tasks: `powershell -ExecutionPolicy Bypass -File windows\install-tasks.ps1 -Remove`.
 
+## Part 6: the PC keeps the G4's clock right
+
+The G4 keeps time with a small 3.6 V ½AA PRAM battery that is about 20 years old. When it is flat, the clock resets
+every time the iMac loses power. Do not rely on it. Let the gaming PC give the time over the cable. The PC still gets
+its own time from the internet as before: serving time and syncing time are separate parts of the Windows Time service.
+
+> **Bad news first.** Some people report that Windows 11 does not answer as a time server even when it is set up
+> correctly. Microsoft has posted no fix. Step 8 tests this. If it fails, use the backup in step 10, which works on any
+> Windows version.
+
+Do steps 1 to 6 in **PowerShell as Administrator**, one command per line.
+
+1. Turn on the time server:
+
+   ```powershell
+   Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpServer" -Name Enabled -Value 1
+   ```
+
+2. Tell clients that this PC is a reliable time source:
+
+   ```powershell
+   Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\W32Time\Config" -Name AnnounceFlags -Value 5
+   ```
+
+3. Start the Windows Time service with Windows:
+
+   ```powershell
+   Set-Service -Name W32Time -StartupType Automatic
+   ```
+
+   ```powershell
+   Restart-Service -Name W32Time
+   ```
+
+   ```powershell
+   w32tm /config /update
+   ```
+
+4. Let only the G4 ask for the time (UDP port 123):
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "HomeView time (G4 cable)" -Direction Inbound -Protocol UDP -LocalPort 123 -RemoteAddress 10.77.0.2 -Action Allow -Profile Any
+   ```
+
+5. Check the server part:
+
+   ```powershell
+   w32tm /query /configuration
+   ```
+
+   Expected result: under `NtpServer`, the line `Enabled: 1`.
+6. Check that the PC still syncs from the internet:
+
+   ```powershell
+   w32tm /query /status
+   ```
+
+   Expected result: `Source:` shows an internet server such as `time.windows.com`, and `Last Successful Sync Time` is
+   today. Stop and report if `Source` shows `Local CMOS Clock`.
+7. On the G4: **Apple menu > System Preferences > Date & Time**, tab **Date & Time**. Tick **Set date & time
+   automatically**, type `10.77.0.1` in the box, and press Return. On the **Time Zone** tab, choose Oslo.
+8. Test it. On the G4, open **Terminal** and type:
+
+   ```bash
+   sudo ntpdate -q 10.77.0.1
+   ```
+
+   Expected result: a line with `stratum` and an `offset` under 1 second. If you see `no server suitable for
+   synchronization found`, go to step 10.
+9. Done when the G4 clock matches the PC clock to the second. Unplug the iMac for 1 minute, plug it back in and check
+   again after start-up.
+10. **Backup, if step 8 failed.** The relay already gives the time at `http://10.77.0.1:8090/time`. Let the G4 set its
+    own clock from it every 10 minutes. In Terminal on the G4:
+
+    ```bash
+    echo '*/10 * * * * root /bin/date -u $(/usr/bin/curl -s -m 5 http://10.77.0.1:8090/time) > /dev/null 2>&1' | sudo tee -a /etc/crontab
+    ```
+
+    Expected result: within 10 minutes, the G4 clock matches the PC. Undo the step 7 tick, so the two methods do not
+    fight.
+
+**If the iMac does not start after it has been unplugged** (no chime, no fan), press the PMU reset button once, with
+the power cable out. It sits under the metal bottom plate of the dome, next to the test points, behind a thin plastic
+sheet that you can press through. Press it once only: pressing it many times drains the PRAM battery. A new battery
+(3.6 V ½AA lithium) is on the roadmap, Phase 2, when the dome is open for the fan clean.
+
 ## Known limits
 
 - Voice ("Hey Apple") needs a Mac and is parked. The Home screen still shows voice hints.
