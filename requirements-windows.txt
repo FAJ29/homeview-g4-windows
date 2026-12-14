@@ -1,0 +1,6 @@
+# Python 3.12 on Windows. Install with:  .venv\Scripts\python.exe -m pip install -r requirements-windows.txt
+pillow
+psutil
+soco
+icalendar
+recurring-ical-events

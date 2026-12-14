@@ -1,0 +1,20 @@
+{
+  "_readme": "Windows host. Copy this file to config.json and edit it. See WINDOWS.md.",
+
+  "relay_bind": "0.0.0.0",
+  "relay_allowed_networks": ["10.77.0.0/24", "169.254.0.0/16", "127.0.0.0/8"],
+
+  "location": { "name": "Oslo", "latitude": 59.9139, "longitude": 10.7522, "timezone": "auto", "units": "celsius" },
+  "owner_name": "",
+
+  "music": { "source": "sonos", "sonos_ip": "", "sonos_room": "" },
+  "spotify": { "enabled": false },
+
+  "calendar_helper": false,
+  "calendar_ics": [
+    { "name": "Me", "url": "" }
+  ],
+
+  "home_assistant": { "url": "", "token": "", "devices": [] },
+  "touch": { "enabled": false }
+}

@@ -15,6 +15,8 @@ from datetime import datetime, timezone, date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from homeview_config import CONFIG, openai_key
+from platform_compat import IS_MAC, kill_matching, strf
+import sonos_music, ics_calendar
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / 'static'
@@ -202,12 +204,16 @@ def mac_calendar():
         except Exception:
             continue
         out.append({'title': e.get('title') or 'Event', 'date': st.strftime('%Y-%m-%d'), 'time': '' if e.get('all_day') else st.strftime('%H:%M'),
-                    'day': st.strftime('%a, %b %-d'), 'all_day': bool(e.get('all_day')), 'calendar': e.get('calendar', ''), 'location': e.get('location', '')})
+                    'day': strf(st, '%a, %b %-d'), 'all_day': bool(e.get('all_day')), 'calendar': e.get('calendar', ''), 'location': e.get('location', '')})
     return out
 
 
 def calendar_keeper():
-    if not CONFIG.get('calendar_helper'):
+    feeds = [f for f in CONFIG.get('calendar_ics') or [] if (f.get('url') if isinstance(f, dict) else f)]
+    if feeds:
+        ics_calendar.loop(feeds, CAL_FILE)      # any OS: private ICS links in place of the Mac helper
+        return
+    if not CONFIG.get('calendar_helper') or not IS_MAC:
         return
     while True:
         if subprocess.run(['/usr/bin/pgrep', '-f', 'HomeViewCalendar.app/Contents/MacOS/calendard'], capture_output=True).returncode != 0 and CAL_APP.exists():
@@ -231,8 +237,8 @@ spotify_kick = threading.Event()
 
 def art_palette(url):
     """Save the album cover locally (Chrome then never waits on Spotify's CDN) and pull Apple-Music-style background colors from it."""
-    if not url or not url.startswith('https://i.scdn.co/'):
-        return None, None
+    if not url or not (url.startswith('https://i.scdn.co/') or re.match(r'http://(10|172|192)\.[0-9.]+:1400/getaa\?', url)):
+        return None, None      # Spotify's image CDN, or album art served by a Sonos speaker on the LAN
     key = hashlib.sha1(url.encode()).hexdigest()[:16]
     meta = ART_DIR / (key + '.json')
     if meta.exists():
@@ -292,8 +298,14 @@ def lyrics_for(sp):
     return lines
 
 
+MUSIC = CONFIG.get('music') or {}
+SONOS = {'ip': MUSIC.get('sonos_ip', ''), 'room': MUSIC.get('sonos_room', '')}
+
+
 def spotify_poll():
-    if not CONFIG['spotify'].get('enabled'):
+    if MUSIC.get('source') == 'sonos':
+        return sonos_music.poll(SONOS)
+    if MUSIC.get('source') == 'none' or not CONFIG['spotify'].get('enabled') or not IS_MAC:
         return None
     r = subprocess.run(['/usr/bin/osascript', '-e', SPOTIFY_AS], capture_output=True, text=True, timeout=8)
     parts = r.stdout.strip().split('\t')
@@ -333,6 +345,10 @@ def spotify_loop():
 
 
 def spotify_cmd(cmd, value=None):
+    if MUSIC.get('source') == 'sonos':
+        r = sonos_music.cmd(SONOS, cmd, value); spotify_kick.set(); return r
+    if not IS_MAC:
+        return {'ok': False, 'error': 'no music source'}
     script = {'play': 'play', 'pause': 'pause', 'toggle': 'playpause', 'next': 'next track', 'previous': 'previous track'}.get(cmd)
     if cmd == 'volume' and value is not None:
         script = f'set sound volume to {int(max(0, min(100, value)))}'
@@ -562,7 +578,7 @@ def demo_data(d, sc):
     """Replace everything personal with sample data for the demo."""
     keep = {k: d.get(k) for k in ('muse_page', 'voice', 'banner', 'message')} if sc.get('free') else None
     today = date.today(); iso = lambda k: (today + timedelta(days=k)).isoformat()
-    day = lambda k: (today + timedelta(days=k)).strftime('%a, %b %-d')
+    day = lambda k: strf(today + timedelta(days=k), '%a, %b %-d')
     cal = [{'title': 'Morning coffee', 'date': iso(0), 'time': '09:30', 'day': day(0), 'all_day': False},
            {'title': 'Dentist appointment', 'date': iso(0), 'time': '14:00', 'day': day(0), 'all_day': False},
            {'title': 'Pick up groceries', 'date': iso(0), 'time': '18:00', 'day': day(0), 'all_day': False},
@@ -576,7 +592,7 @@ def demo_data(d, sc):
                'album': 'Sample Album', 'art_url': '/demo/art.jpg', 'colors': ['#4a2a8a', '#ff7a45', '#ff4f8f', '#5b5bff'], 'duration': 214, 'position': pos, 'position_now': pos}
     pages = {'fact': {'md': DEMO_FACT, 'image': '/demo/bridge.jpg', 'source': 'Wikipedia', 'question': ''},
              'list': {'md': "Here's what's coming up this week:\n## Today\n- 9:30 AM Morning coffee\n- !Sign for the package\n## " +
-                            (today + timedelta(days=3)).strftime('%A, %B %-d') + "\n- Anniversary · all-day\n- 7:00 PM Dinner reservation", 'question': ''}}
+                            strf(today + timedelta(days=3), '%A, %B %-d') + "\n- Anniversary · all-day\n- 7:00 PM Dinner reservation", 'question': ''}}
     w = dict(d.get('weather') or {}); w['location'] = w.get('location') or LOC.get('name') or 'Home'
     d.update({'info': info, 'home': DEMO_HOME, 'grid': grid_items(DEMO_HOME), 'playing': playing, 'paused': None, 'photo': demo_photo(sc), 'mask': False, 'weather': w, 'banner': None,
               'voice': None, 'muse_page': pages.get(sc.get('page'), pages['fact']), 'message': None, 'dim': 1, 'demo': True,
@@ -638,6 +654,9 @@ def demo_cmd(cmd, face=None):
 
 def play_demo_song():
     """Play the demo song from config.json in Spotify, or just resume Spotify when none is set."""
+    if not IS_MAC:
+        r = spotify_cmd('play')
+        return subprocess.CompletedProcess([], 0 if r.get('ok') else 1, '', r.get('error', ''))
     play = f'play track "{DEMO_SONG}"' if re.fullmatch(r'spotify:(track|album|playlist):[A-Za-z0-9]+', DEMO_SONG) else 'play'
     return subprocess.run(['/usr/bin/osascript', '-e', 'tell application "Spotify"', '-e', 'set sound volume to 70', '-e',
                            play, '-e', 'end tell'], capture_output=True, text=True, timeout=12)
@@ -1061,7 +1080,7 @@ def overlay_loop():
                     else:
                         specs = [('npbar', ov.np_bar, ('Golden Hour Drive', 'The Daylights', str(DEMO_DIR / 'art.jpg'), '#ff7a45', 14))]
                 elif dsc.get('ov') == 'door':
-                    specs = [('door', ov.door_card, ('Front Door', 'Someone is at the door · ' + datetime.now().strftime('%-I:%M %p'),
+                    specs = [('door', ov.door_card, ('Front Door', 'Someone is at the door · ' + strf(datetime.now(), '%-I:%M %p'),
                                                      str(DOOR_SAMPLE) if DOOR_SAMPLE.exists() else None, 0))]
             if touch['cal'] in ('finger', 'done', 'failed'):
                 ct = touch.get('cal_target') or (0, FINGER_TARGETS[0], 0.0)
@@ -1171,7 +1190,7 @@ def door_loop():
                 st = ha_get('/api/states/' + door['event'], timeout=4).get('state')
                 if prev is not None and st != prev and st not in ('unknown', 'unavailable', None):
                     door['last'] = time.time()
-                    door_show('Front Door', 'Someone is at the door · ' + datetime.now().strftime('%-I:%M %p'), 45, chime=True, live=45)
+                    door_show('Front Door', 'Someone is at the door · ' + strf(datetime.now(), '%-I:%M %p'), 45, chime=True, live=45)
                 prev = st
             if time.time() < door['live_until'] and time.time() - door['stamp'] > 3 and door['camera']:
                 door_snapshot()
@@ -1721,7 +1740,7 @@ class Renderer:
 
     def start(self):
         self.stop()
-        subprocess.run(['pkill', '-f', 'user-data-dir=' + str(HERE / '.chrome-cdp')], capture_output=True)
+        kill_matching('user-data-dir=' + str(HERE / '.chrome-cdp'))
         self.proc = subprocess.Popen([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--no-default-browser-check',
                                       '--user-data-dir=' + str(HERE / '.chrome-cdp'), f'--remote-debugging-port={CDP_PORT}',
                                       f'--window-size={DESIGN_W},{DESIGN}', 'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1880,7 +1899,7 @@ def clock_geom(face):
 
 def clear_stale_chrome():
     """Kill headless Chrome left over from a previous server run (it holds the profile lock)."""
-    subprocess.run(['pkill', '-f', 'user-data-dir=' + str(HERE / '.chrome-profile')], capture_output=True)
+    kill_matching('user-data-dir=' + str(HERE / '.chrome-profile'))
     time.sleep(1)
 
 
@@ -2058,7 +2077,7 @@ class Handler(BaseHTTPRequestHandler):
             if 'close' in q:
                 door['until'] = 0; door['live_until'] = 0; res = {'ok': True}
             elif 'test' in q:
-                door_show('Front Door', 'Someone is at the door · ' + datetime.now().strftime('%-I:%M %p'), 30, chime=True, test=True); res = {'ok': True, 'test': True}
+                door_show('Front Door', 'Someone is at the door · ' + strf(datetime.now(), '%-I:%M %p'), 30, chime=True, test=True); res = {'ok': True, 'test': True}
             elif not ha_ready():
                 res = {'ok': False, 'reason': 'no_token'}
             else:
@@ -2066,7 +2085,7 @@ class Handler(BaseHTTPRequestHandler):
                     try: door_discover()
                     except Exception as e: door['error'] = str(e)[:120]
                 if door['camera']:
-                    door_show('Front Door', 'Camera · ' + datetime.now().strftime('%-I:%M %p'), 30, live=30); res = {'ok': True}
+                    door_show('Front Door', 'Camera · ' + strf(datetime.now(), '%-I:%M %p'), 30, live=30); res = {'ok': True}
                 else:
                     res = {'ok': False, 'reason': 'no_camera', 'error': door['error']}
             res.update(event=door['event'], camera=door['camera'], last=door['last'])

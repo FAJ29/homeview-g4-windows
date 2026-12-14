@@ -3,8 +3,9 @@
 Reads config.json next to this file (or the file named by $HOMEVIEW_CONFIG), on top of the defaults below.
 Copy config.example.json to config.json and edit it. Anything you leave out keeps its default.
 """
-import copy, json, os
+import copy, json, os, sys
 from pathlib import Path
+from platform_compat import default_chrome, default_data_dir
 
 ROOT = Path(__file__).resolve().parent
 
@@ -14,7 +15,8 @@ DEFAULTS = {
     # Mac's Ethernet address to limit it to that cable) and only answers addresses in relay_allowed_networks.
     # Link-local 169.254.x.x is what two Macs joined by one cable give themselves.
     'relay_bind': '0.0.0.0',
-    'relay_allowed_networks': ['169.254.0.0/16', '127.0.0.0/8'],
+    # 10.77.0.0/24 is the fixed-address cable the Windows setup uses (PC 10.77.0.1, G4 10.77.0.2).
+    'relay_allowed_networks': ['169.254.0.0/16', '10.77.0.0/24', '127.0.0.0/8'],
     'location': {'name': 'Cupertino', 'latitude': 37.3230, 'longitude': -122.0322, 'timezone': 'auto', 'units': 'fahrenheit'},
     'owner_name': '',                 # shown in the Home Screen greeting ("GOOD MORNING, ALEX"); empty for none
     'assistant': {
@@ -27,12 +29,14 @@ DEFAULTS = {
     },
     'openai_api_key': '',             # optional; or set OPENAI_API_KEY, or paste it on the /remote page
     'openai_key_file': '~/.config/homeview/openai.env',
-    'data_dir': '~/Library/Application Support/HomeView/data',
+    'data_dir': default_data_dir(),
     'photos_dir': '',                 # a folder of .jpg/.png photos for the Photo face; empty uses <data_dir>/photos
-    'chrome_path': '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'chrome_path': default_chrome(),
     'countdown': {'label': '', 'date': ''},     # e.g. {"label": "Vacation", "date": "2027-06-01"}; shown on the Home face
     'night': {'start': 23, 'end': 7},           # hours when the red Night face takes over
-    'spotify': {'enabled': True},               # control the Spotify app on this Mac
+    'spotify': {'enabled': sys.platform == 'darwin'},   # control the Spotify app on this Mac (macOS only)
+    # Music source for Now Playing: "spotify" (Mac app, macOS only), "sonos" (local network, any OS) or "none".
+    'music': {'source': 'sonos' if sys.platform != 'darwin' else 'spotify', 'sonos_ip': '', 'sonos_room': ''},
     'demo': {'song_uri': '', 'song_name': ''},  # optional Spotify track for the scripted demo ("spotify:track:...")
     'home_assistant': {
         'url': '',                    # e.g. "http://homeassistant.local:8123"
@@ -44,7 +48,9 @@ DEFAULTS = {
         'announce_tts': '',           # e.g. "tts.google_translate_en_com"; empty: the first tts entity
         'announce_players': [],       # media_player entities that speak announcements; empty: HomePods and Sonos
     },
-    'calendar_helper': True,          # run helpers/HomeViewCalendar.app to read the Mac's Calendar (if it has been built)
+    'calendar_helper': sys.platform == 'darwin',   # run helpers/HomeViewCalendar.app to read the Mac's Calendar (macOS only)
+    # Private ICS links read every 2 minutes, on any OS: [{"name": "Me", "url": "https://calendar.google.com/...ics"}]
+    'calendar_ics': [],
     'touch': {'enabled': False},      # camera touch (helpers/HomeViewTouch.app + a USB webcam pointed at the iMac)
 }
 

@@ -7,30 +7,33 @@ to blur anything or own Apple's fonts. Sizes are in 1024x768 screen pixels.
 import math, re
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 from homeview_config import CONFIG
+from platform_compat import font_file
 
 ASSISTANT = CONFIG['assistant']['name']
 
 W, H = 1024, 768
 SS = 4                       # supersampling for smooth shapes
-FONT = '/System/Library/Fonts/SFNS.ttf'
-FONT_R = '/System/Library/Fonts/SFNSRounded.ttf'
 ORANGE = (255, 159, 10)
 _fonts = {}
 
 
 def font(size, weight=400, rounded=False):
+    """San Francisco on a Mac, Segoe UI on Windows (see platform_compat.FONT_FAMILIES)."""
     key = (size, weight, rounded)
     if key not in _fonts:
-        f = ImageFont.truetype(FONT_R if rounded else FONT, size)
-        try:
-            axes = f.get_variation_axes()
-            vals = []
-            for a in axes:
-                n = a['name'] if isinstance(a['name'], str) else a['name'].decode()
-                vals.append(weight if n == 'Weight' else min(a['maximum'], max(a['minimum'], size)) if n == 'Optical Size' else a['default'])
-            f.set_variation_by_axes(vals)
-        except Exception:
-            pass
+        path, variable = font_file(weight, rounded)
+        f = ImageFont.truetype(path, size)
+        if variable:
+            try:
+                axes = f.get_variation_axes()
+                vals = []
+                for a in axes:
+                    n = a['name'] if isinstance(a['name'], str) else a['name'].decode()
+                    n = n.lower()
+                    vals.append(min(a['maximum'], max(a['minimum'], weight)) if n == 'weight' else min(a['maximum'], max(a['minimum'], size)) if n.startswith('optical') else a['default'])
+                f.set_variation_by_axes(vals)
+            except Exception:
+                pass
         _fonts[key] = f
     return _fonts[key]
 

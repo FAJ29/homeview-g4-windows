@@ -23,3 +23,7 @@ g4-viewer/server.txt
 *.v[0-9]*.*
 *.bak
 .DS_Store
+
+# Windows host
+.venv/
+!g4-viewer/prebuilt/HomeView.jar

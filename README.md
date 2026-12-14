@@ -1,4 +1,23 @@
-# HomeView for iMac G4
+# HomeView for iMac G4, Windows host edition
+
+> **Credit.** This is a port of [**HomeView for iMac G4** by Jesser722000](https://github.com/Jesser722000/homeview-g4)
+> ([Reddit post](https://www.reddit.com/r/mac/comments/1xjnsea/gave_my_imac_g4_lamp_a_second_life_as_an_apple/),
+> [video](https://www.youtube.com/watch?v=Mor11DgKxvs)). All of the design, the G4 viewer, the renderer and the relay are
+> his work, under the MIT licence kept in [LICENSE](LICENSE). This fork only adds what a **Windows** host needs.
+>
+> **What this fork changes**
+> - Runs the host side (`server.py` + `relay.py`) on Windows 10/11, with Task Scheduler in place of launchd.
+> - Pop-ups use Segoe UI on Windows (San Francisco stays on a Mac).
+> - Now Playing from a **Sonos** speaker on the LAN (SoCo), in place of the Mac's Spotify app.
+> - Calendar from private **ICS links** (Google, iCloud, Outlook), in place of the Mac-only Swift helper.
+> - A fixed-address cable (PC 10.77.0.1, G4 10.77.0.2) and a prebuilt Java 1.4 viewer jar.
+> - **Voice is parked**: `voice.py` still needs a Mac. On Windows the screens and taps work without it.
+>
+> Windows setup: **[WINDOWS.md](WINDOWS.md)**. The original Mac instructions follow unchanged.
+
+---
+
+# Original README: HomeView for iMac G4
 
 **What you need:** an iMac G4 running Mac OS X 10.4 Tiger, any modern Mac, one Ethernet cable.
 
