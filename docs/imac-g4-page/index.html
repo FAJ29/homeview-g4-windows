@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iMac G4 deep dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=Pixelify+Sans:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dcdde3;--win:#fff;--line:#6b6d78;--ink:#15161c;--mut:#4b4d5a;--aqua:#1f63d6;--g:#2f8a2f;--y:#b07d00;--o:#d0661a;--r:#c0352a;--p:#8b3fb0;--b:#2e7fd1;--soft:#f3f3f6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:56px}
+body{margin:0;background:var(--bg);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.025) 0 1px,transparent 1px 3px);color:var(--ink);font:18px/1.6 "IBM Plex Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"IBM Plex Sans",sans-serif;font-weight:700;line-height:1.25;letter-spacing:-.2px}.px{font-family:"Pixelify Sans",sans-serif}
+a{color:var(--aqua)}
+.menubar{position:sticky;top:0;z-index:10;background:#f4f4f6;border-bottom:1px solid var(--line);box-shadow:0 1px 0 #fff inset;display:flex;align-items:center;gap:2px;overflow-x:auto;white-space:nowrap;padding:0 8px;scrollbar-width:none}
+.menubar::-webkit-scrollbar{display:none}
+.menubar .logo{display:inline-block;width:18px;height:18px;margin:0 8px 0 2px;border-radius:50% 50% 45% 45%;background:linear-gradient(#3a9b3a 0 17%,#e0a100 17% 34%,#e8771e 34% 51%,#d33a2c 51% 68%,#8b3fb0 68% 85%,#2e7fd1 85%);flex:none}
+.menubar a{color:var(--ink);text-decoration:none;font:600 15px/1 "IBM Plex Sans",sans-serif;padding:13px 10px;border-radius:0}
+.menubar a:hover,.menubar a:focus{background:var(--aqua);color:#fff;outline:none}
+main{max-width:1060px;margin:0 auto;padding:16px 12px 60px}
+.win{background:var(--win);border:1px solid var(--line);box-shadow:2px 2px 0 rgba(0,0,0,.28);margin:0 0 26px;border-radius:6px 6px 2px 2px;overflow:hidden}
+.tbar{position:relative;height:30px;background:#e8e8ec;background-image:repeating-linear-gradient(180deg,#d4d4da 0 1px,#f2f2f5 1px 3px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.tbar::before{content:"";position:absolute;left:10px;top:8px;width:13px;height:13px;border:1px solid var(--line);background:#f8f8f8;box-shadow:inset 1px 1px 0 #fff}
+.tbar span{background:#ececf0;padding:0 12px;font:700 15px/30px "Pixelify Sans",sans-serif;letter-spacing:.3px;max-width:78%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wb{padding:18px 18px 20px}
+.wb > p,.wb > ul,.wb > ol,.narrow{max-width:64ch}
+h1{font-size:34px;margin:6px 0 8px}
+h2{font-size:26px;margin:0 0 10px}
+h3{font-size:20px;margin:18px 0 8px}
+.lede{font-size:19px;color:var(--mut);margin:0 0 6px;max-width:60ch}
+.kicker{font:22px/1 VT323,monospace;color:var(--aqua);letter-spacing:1px}
+.cf{display:inline-block;font:600 12px/1 "IBM Plex Sans",sans-serif;padding:4px 7px;border-radius:3px;margin-right:6px;vertical-align:2px;letter-spacing:.3px;text-transform:uppercase}
+.cf.Certain{background:#dff1df;color:#1d5e1d;border:1px solid #9bc89b}
+.cf.Likely{background:#fff1cc;color:#6b4d00;border:1px solid #e2c56b}
+.cf.Guessing{background:#fde2de;color:#8a2219;border:1px solid #e7a49c}
+.needs{border:2px solid var(--ink);background:#fff8d6;border-radius:6px;padding:14px 16px;margin:0 0 26px;box-shadow:3px 3px 0 var(--ink)}
+.needs h2{font-size:22px;margin:0 0 6px}
+.needs ol{margin:0;padding-left:22px;max-width:64ch}
+.needs li{margin:6px 0}
+.truths{counter-reset:t;list-style:none;padding:0;margin:0;max-width:66ch}
+.truths li{counter-increment:t;position:relative;padding:10px 0 10px 46px;border-top:1px dashed #b9bac4}
+.truths li:first-child{border-top:0}
+.truths li::before{content:counter(t);position:absolute;left:0;top:10px;width:32px;height:32px;border:1px solid var(--line);background:var(--soft);font:24px/30px VT323,monospace;text-align:center;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+.tw{overflow-x:auto;max-width:100%}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid #d4d5dc}
+thead th{background:#ececf0;border-bottom:1px solid var(--line);font-size:15px;font-weight:700}
+td small,.sub{display:block;color:var(--mut);font-size:14px;line-height:1.4}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.card svg{display:block;width:100%;height:auto;background:#d3d6df;border-bottom:1px solid #c9cad2}
+.card .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card b.t{font:700 19px/1.3 "IBM Plex Sans",sans-serif}
+.card p{margin:0;font-size:16.5px;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
+.chip{font-size:13px;line-height:1;padding:5px 7px;border-radius:3px;background:#eef0f6;border:1px solid #cdd0dc;color:#2a2c36}
+.chip.os{background:#e3ecfb;border-color:#9fb8e6;color:#123a80;font-weight:600}
+.chip.qw{background:#f3e5f9;border-color:#cfa5e2;color:#5b1f78}
+.chip.cl{background:#fdebdc;border-color:#ebb48b;color:#7a3a0a}
+.chip.kill{background:#fde2de;border-color:#e7a49c;color:#8a2219;font-weight:600}
+.card .src{font-size:13.5px;color:var(--mut)}
+.card .src a{color:var(--aqua)}
+.zonehead{display:flex;align-items:center;gap:10px;margin:22px 0 4px}
+.zonehead i{width:14px;height:14px;border-radius:3px;background:var(--zc);border:1px solid rgba(0,0,0,.3);flex:none}
+.zonehead h3{margin:0}
+.zonep{margin:0 0 12px;color:var(--mut);max-width:64ch}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+figure.ph{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.pw{position:relative}
+.pw img{display:block;width:100%;height:auto}
+.pin{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#e0a100;color:#111;border:2px solid #fff;font:700 15px/26px "IBM Plex Sans",sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pin.ok{background:#3a9b3a;color:#fff}.pin.bad{background:#d33a2c;color:#fff}
+figure.ph figcaption{font-size:14px;color:var(--mut);padding:8px 12px 0}
+figure.ph ol{margin:6px 0 12px;padding:0 14px 0 34px;font-size:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.box{border:1px solid var(--line);border-top:6px solid var(--bc);border-radius:6px;padding:10px 14px;background:#fff}
+.box h3{margin:4px 0 6px;font-size:18px}
+.box ul,.box ol{margin:0;padding-left:20px;font-size:16.5px}
+.box li{margin:5px 0}
+.offer strong{display:block;font:700 22px/1.2 "IBM Plex Sans",sans-serif;margin:4px 0}
+.offer p{margin:0;font-size:16px}
+.copybtn{font:600 16px "IBM Plex Sans",sans-serif;padding:10px 16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(#fff,#d9dbe3);box-shadow:0 1px 0 #fff inset,1px 1px 0 rgba(0,0,0,.2);cursor:pointer;margin-top:8px;color:var(--ink)}
+.copybtn:active{background:#c9ccd6}
+.no{color:var(--mut);font-size:15px}
+.screen{background:#0d0f2a;border:1px solid #000;border-radius:6px;padding:10px;overflow-x:auto}
+.screen svg{display:block;min-width:880px;width:100%;height:auto}
+svg .tt{font-family:VT323,monospace}
+.cap{font-size:15.5px;color:var(--mut);max-width:66ch;margin:8px 0 0}
+.steps{list-style:none;padding:0;margin:0;max-width:66ch}
+.steps li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0;border-top:1px solid #d4d5dc}
+.steps li b.m{font:22px/1 VT323,monospace;background:var(--ink);color:#fff;text-align:center;padding:6px 0;border-radius:3px;height:fit-content}
+.callout{border-left:5px solid var(--bc,var(--aqua));background:var(--soft);padding:10px 14px;max-width:66ch;margin:12px 0}
+.srcs{font-size:15.5px;max-width:72ch;padding-left:20px}
+.srcs li{margin:4px 0}
+footer{text-align:center;color:var(--mut);font:20px VT323,monospace;margin-top:20px}
+@media (max-width:560px){body{font-size:17.5px}.wb{padding:14px 13px 16px}h1{font-size:28px}h2{font-size:23px}main{padding:12px 8px 40px}.tbar span{font-size:14px}.steps li{grid-template-columns:44px 1fr}}
+.ladder svg{display:block;width:100%;height:auto;max-width:900px;margin:6px 0 14px}
+.phases{display:grid;gap:12px}
+.ph8{border:1px solid var(--line);border-left:8px solid var(--pc);border-radius:6px;background:#fff;padding:12px 14px}
+.ph8 .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ph8 .num{font:24px/1 VT323,monospace;background:var(--pc);color:#fff;padding:4px 8px;border-radius:3px}
+.ph8 b.t{font-size:19px}
+.ph8 .when{font-size:14px;color:var(--mut)}
+.ph8 ul{margin:8px 0 6px;padding-left:20px;font-size:16.5px;max-width:66ch}
+.ph8 li{margin:4px 0}
+.ph8 .done{font-size:15.5px;background:var(--soft);border-radius:4px;padding:6px 10px;max-width:66ch}
+.ph8 .meta{font-size:14px;color:var(--mut);margin-top:6px}
+
+.cf{display:none!important}
+#prog{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#3a9b3a,#e0a100,#e8771e,#d33a2c,#8b3fb0,#2e7fd1);z-index:30;width:0}
+.menubar a.on{background:var(--ink);color:#fff}
+#totop{position:fixed;right:14px;bottom:16px;width:46px;height:46px;border-radius:50%;background:linear-gradient(#fff,#d9dbe3);border:1px solid var(--line);box-shadow:1px 2px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-size:18px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#totop.show{opacity:1;pointer-events:auto}
+.hero{margin:6px 4px 26px}
+.anat{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:2px 2px 0 rgba(0,0,0,.2);padding:8px;margin:14px 0 18px;max-width:640px}
+.anat svg{display:block;width:100%;height:auto}
+.jumph{font-size:18px;margin:0 0 8px;color:var(--mut)}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.jump a{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;text-decoration:none;color:var(--ink);box-shadow:2px 2px 0 rgba(0,0,0,.18);position:relative;min-height:84px}
+.jump a i{display:block;width:26px;height:6px;border-radius:3px;background:var(--jc);margin-bottom:6px}
+.jump a b{font-size:17px}.jump a span{font-size:14px;color:var(--mut);line-height:1.35}
+.jump a:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(0,0,0,.18)}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.whyc{background:var(--soft);border-radius:6px;padding:12px 14px;border:1px solid #d4d5dc}
+.whyc span{display:inline-block;font:26px/1 VT323,monospace;color:#fff;background:var(--aqua);border-radius:3px;padding:2px 8px;margin-bottom:6px}
+.whyc b{display:block;font-size:18px}.whyc p{margin:4px 0 0;font-size:16px}
+.tl{list-style:none;padding:0;margin:0;position:relative;max-width:680px}
+.tl::before{content:"";position:absolute;left:35px;top:10px;bottom:10px;width:3px;background:#c9cad2}
+.tl li{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:8px 0;position:relative}
+.tli{width:72px;height:56px;background:#fff;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1}
+.tli svg{width:60px;height:46px}
+.tld{display:inline-block;font:20px/1 VT323,monospace;color:var(--aqua)}
+.tl b{display:block;font-size:17.5px}.tl p{margin:2px 0 0;font-size:16px;color:var(--mut)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;margin:6px 0 14px;box-shadow:1px 1px 0 rgba(0,0,0,.2)}
+.seg button{font:600 15px "IBM Plex Sans",sans-serif;border:0;border-right:1px solid #c9cad2;background:linear-gradient(#fff,#e4e6ec);padding:11px 14px;color:var(--ink);cursor:pointer;min-height:44px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--aqua);color:#fff}
+.seg.small button{font-size:14px;padding:9px 12px}
+.speedart svg{display:block;width:100%;max-width:560px;height:auto;margin:0 0 12px}
+body[data-speed=slow] #speedTable .c-slow,body[data-speed=fast] #speedTable .c-fast{background:#e3ecfb}
+body[data-speed=slow] #speedTable .c-fast,body[data-speed=fast] #speedTable .c-slow{opacity:.45}
+.card{position:relative}
+.card.dim{opacity:.45;filter:grayscale(.8)}
+.dimb{position:absolute;top:8px;left:8px;z-index:2;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:4px 8px;border-radius:3px}
+.hubimg{display:block}
+.checks{list-style:none;padding:0;margin:0;max-width:640px}
+.checks li{border-top:1px solid #d4d5dc}
+.checks label{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;cursor:pointer;font-size:17px}
+.checks input{width:22px;height:22px;margin-top:3px;accent-color:#2f8a2f;flex:none}
+.checks input:checked+span{opacity:.5}
+.checks input:checked+span b{text-decoration:line-through}
+
+.checks em{font-style:normal;font-size:15.5px;line-height:1.5}
+.checks em.how{color:var(--ink)}
+.checks em.ok{color:#1d5e1d}
+.checks em.bad{color:#8a2219}
+.checks li.ckg{font-weight:700;font-size:15px;color:var(--aqua);padding:16px 4px 6px;border-top:2px solid var(--ink);text-transform:uppercase;letter-spacing:.4px}
+.ckbar{padding:10px 4px;font-weight:700;color:var(--g)}
+details.ph8 summary{cursor:pointer;list-style:none}
+details.ph8 summary::-webkit-details-marker{display:none}
+details.ph8 summary::after{content:"＋";margin-left:auto;font-weight:700;color:var(--mut)}
+details.ph8[open] summary::after{content:"－"}
+details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.vision{margin:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.vision img{display:block;width:100%;height:auto}
+.vision figcaption{background:#fff;font-size:14.5px;color:var(--mut);padding:8px 12px}
+[hidden]{display:none!important}
+.checks li{border:0}
+.checks li.ckleg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.lg{font-size:13px;font-weight:700;padding:4px 8px;border-radius:3px}
+.lg.do{background:#eef0f6;color:var(--ink)}.lg.ok{background:#dff1df;color:#1d5e1d}.lg.bad{background:#fde2de;color:#8a2219}.lg.stop{background:#c0352a;color:#fff}
+.checks li.ckg{display:flex;align-items:center;gap:10px;font:700 18px/1.3 "IBM Plex Sans",sans-serif;color:var(--ink);text-transform:none;letter-spacing:0;padding:22px 0 8px;border-top:0}
+.checks li.ckg span{font:22px/1 VT323,monospace;background:var(--aqua);color:#fff;border-radius:4px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+.checks li.ckc{background:#fff;border:1px solid #c9cad2;border-radius:8px;margin:0 0 10px;box-shadow:1px 1px 0 rgba(0,0,0,.12)}
+.checks li.ckc.isstop{border-left:5px solid #c0352a}
+.checks label{padding:12px 12px 12px 10px;gap:10px}
+.checks input{width:26px;height:26px;margin-top:0}
+.checks .ckb{text-align:left;display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.checks .ckt{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700;font-size:17.5px;line-height:1.3}
+.ckt i{font-style:normal;font:20px/1 VT323,monospace;color:var(--mut)}
+.stopb{font-style:normal;font-size:11.5px;font-weight:700;background:#c0352a;color:#fff;padding:3px 6px;border-radius:3px;letter-spacing:.3px}
+.checks .path{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.path kbd{font:600 13.5px/1 "IBM Plex Sans",sans-serif;background:linear-gradient(#fff,#e4e6ec);border:1px solid #a9abb6;border-radius:4px;padding:6px 8px;color:var(--ink);box-shadow:0 1px 0 #a9abb6}
+.path b{color:var(--mut);font-weight:700}
+.checks .row{display:grid;grid-template-columns:30px 1fr;text-align:left;gap:8px;font-size:16px;line-height:1.5;border-radius:4px;padding:6px 8px}
+.row u{text-decoration:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+.row.do{background:#f3f4f8}.row.ok{background:#eef8ee;color:#1d4d1d}.row.bad{background:#fdf0ee;color:#7a1f17}
+.row small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.checks input:checked+.ckb{opacity:.45}
+.checks input:checked+.ckb .ckt{text-decoration:line-through}
+.checks input:checked+span b{text-decoration:none}
+.ckbar{position:sticky;bottom:10px;background:var(--ink);color:#fff!important;border-radius:20px;padding:10px 16px!important;display:inline-block;margin-top:6px}
+.hv{border:2px solid var(--ink);border-radius:8px;background:#fff;padding:14px 14px 16px;margin:22px 0;box-shadow:3px 3px 0 var(--ink)}
+.hvhead h3{margin:6px 0 10px;font-size:21px}
+.hvtag{display:inline-block;font:700 13px/1 "IBM Plex Sans",sans-serif;background:#8b3fb0;color:#fff;border-radius:3px;padding:5px 8px;text-transform:uppercase;letter-spacing:.3px}
+.hvart svg{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;border-radius:6px;margin-bottom:10px}
+.chart svg{display:block;width:100%;max-width:640px;height:auto;background:#fff;border:1px solid var(--line);border-radius:6px}
+.three .box p{margin:0;font-size:16px}
+</style>
+</head>
+<body>
+<div id="prog" aria-hidden="true"></div>
+<nav class="menubar" aria-label="Sections"><span class="logo" aria-hidden="true"></span>
+<a href="#top">Start</a><a href="#history">History</a><a href="#unit">The unit</a><a href="#speed">Speed</a><a href="#road">Roadmap</a><a href="#time">Time machine</a><a href="#community">Community</a><a href="#zones">Smart display</a><a href="#flow">Flow</a><a href="#ai">AI</a><a href="#value">Value</a><a href="#catch">The catch</a><a href="#src">Sources</a></nav>
+<a href="#top" id="totop" aria-label="Back to top">▲</a>
+<main>
+<header id="top" class="hero">
+  <div class="kicker">RETROTECH · IMAC G4</div>
+  <h1><span class="px" style="color:var(--aqua)">iMac G4</span><br>How far can this lamp go?</h1>
+  <p class="lede">A 2002 iMac G4, the one with the floating screen, bought used. This page is its story, what the community does with theirs, and a plan to push this one as far as it goes.</p>
+  <div id="anatomy" class="anat"></div>
+  <h2 class="jumph">Jump to</h2>
+  <div class="jump" id="jump"></div>
+</header>
+<section class="win" id="vision"><div class="tbar"><span>The vision · where it will live</span></div><div class="wb">
+<h2>On the TV desk, next to the Sonos</h2>
+<p>The plan: the iMac sits under the living-room TV, facing the sofa. It shows the weather, the bus, the power price and what Sonos is playing, and it dims when a movie starts.</p>
+<figure class="vision"><img id="visionImg" src="images/vision-imac.jpg" alt="AI concept render: an iMac G4 on a white TV bench beside a Sonos speaker, under a wall-mounted TV" width="1400" height="788"><figcaption id="visionCap">AI concept render made with ChatGPT, not a photo. The iMac G4 on the TV bench, beside the Sonos.</figcaption></figure>
+</div></section>
+<section class="win" id="history"><div class="tbar"><span>History · why it is iconic</span></div><div class="wb">
+<h2>The computer that looked like a sunflower</h2>
+<p>In January 2002 Apple put a flat screen on a chrome arm above a white dome, and called the old box monitor dead. It sold 1.3 million units that year, more than any other Apple product. Twenty years on, people still buy them for the shape alone.</p>
+<div class="why" id="why"></div>
+<h3>Timeline</h3>
+<ol class="tl" id="timeline"></ol>
+<h3>Fun facts</h3>
+<div class="cards" id="facts"></div>
+</div></section>
+<section class="win" id="unit"><div class="tbar"><span>This unit · 15 inch, 2 000 kr</span></div><div class="wb">
+<h2>What the photos show, and what they hide</h2>
+<p>Bought used in Oslo, December 2026. Tap the pins: green is good, yellow is unknown, red is a gap.</p>
+<div class="photos">
+<figure class="ph"><div class="pw"><img src="images/oslo-imac-1.jpg" alt="Front of the iMac G4 with the screen off" width="800" height="1063" loading="lazy"><span class="pin" style="left:50%;top:44%">1</span><span class="pin ok" style="left:50%;top:75%">2</span><span class="pin bad" style="left:70%;top:86%">3</span></div><figcaption>The front, screen off.</figcaption><ol><li><b>4:3 screen, so the 15 inch.</b> The 17 and 20 inch are wide.</li><li>The base is clean white, no yellowing.</li><li>Only the power cable. No keyboard, mouse or speakers.</li></ol></figure>
+<figure class="ph"><div class="pw"><img src="images/oslo-imac-2.jpg" alt="Back of the iMac G4 with the chrome arm and the port row" width="800" height="1063" loading="lazy"><span class="pin ok" style="left:50%;top:40%">4</span><span class="pin ok" style="left:50%;top:92%">5</span></div><figcaption>The back.</figcaption><ol start="4"><li>Arm and back look clean. No cracks in the clear rim.</li><li>All ports there, with <b>Ethernet</b> and <b>FireWire</b>.</li></ol></figure>
+<figure class="ph"><div class="pw"><img src="images/oslo-imac-3.jpg" alt="iMac G4 with the screen pushed far out on its arm" width="800" height="1063" loading="lazy"><span class="pin" style="left:58%;top:47%">6</span></div><figcaption>Arm extended.</figcaption><ol start="6"><li>The arm moves. A photo cannot show if it sinks.</li></ol></figure>
+<figure class="ph"><div class="pw"><img src="images/oslo-imac-4.jpg" alt="iMac G4 showing the grey start-up screen with a spinner" width="800" height="1063" loading="lazy"><span class="pin bad" style="left:50%;top:50%">7</span><span class="pin" style="left:50%;top:79%">8</span></div><figcaption>Starting up.</figcaption><ol start="7"><li><b>Only the start-up screen.</b> No desktop, no speed, no version yet.</li><li>The backlight looks even. A phone camera hides dim corners.</li></ol></figure>
+</div>
+<h3>Known, unknown, missing</h3>
+<div class="three">
+  <div class="box" style="--bc:var(--g)"><h3>Known</h3><ul><li>It powers on and starts Mac OS X.Probably: </li><li>Clean plastic, clean arm, even screen in photos.</li><li>Ethernet and FireWire ports, so no old Wi-Fi needed.</li></ul></div>
+  <div class="box" style="--bc:var(--y)"><h3>Unknown</h3><ul><li>Speed: 700 MHz, 800 MHz or 1 GHz.</li><li>Memory, disk, system version.</li><li>Fan and disk noise. Dead pixels. A sinking arm.</li></ul></div>
+  <div class="box" style="--bc:var(--r)"><h3>Missing</h3><ul><li>Keyboard and mouse. Any USB set works.</li><li>Pro Speakers. The base speaker still works.</li><li>Install discs. Extra work, not a blocker.</li></ul></div>
+</div>
+<h3>First-boot checklist</h3>
+<p>16 steps, about 20 minutes. Tick each one as you go; ticks stay on this phone. Steps with a red edge are deal-breakers.</p>
+<ul class="checks" id="checks"></ul>
+</div></section>
+<section class="win" id="speed"><div class="tbar"><span>The speed decides the machine</span></div><div class="wb">
+<h2>Two different machines in the same shell</h2>
+<p>The 15 inch came in three speeds. Pick one to see what it unlocks. The whole page follows your pick: ideas that will not run get greyed out.</p>
+<div class="seg" role="group" aria-label="Choose the speed">
+  <button type="button" data-speed="any" aria-pressed="true">Not known yet</button>
+  <button type="button" data-speed="slow" aria-pressed="false">700 / 800 MHz</button>
+  <button type="button" data-speed="fast" aria-pressed="false">1 GHz</button>
+</div>
+<div id="speedArt" class="speedart"></div>
+<div class="tw"><table id="speedTable">
+<thead><tr><th>Thing</th><th class="c-slow">700 / 800 MHz (2002)</th><th class="c-fast">1 GHz</th></tr></thead>
+<tbody>
+<tr><td>Boots Mac OS 9</td><td class="c-slow"><b>Yes</b><small>not the 2003 "X only" 800</small></td><td class="c-fast">No<small>OS 9 apps only inside Classic on Tiger</small></td></tr>
+<tr><td>Newest Mac OS X</td><td class="c-slow">Tiger 10.4.11</td><td class="c-fast">Leopard 10.5.8<small>or Tiger on a second partition</small></td></tr>
+<tr><td>1984–2002 software</td><td class="c-slow"><b>Best</b><small>native, games too</small></td><td class="c-fast">Most of it<small>games that talk to the hardware fail in Classic</small></td></tr>
+<tr><td>AirPlay receiver</td><td class="c-slow">No</td><td class="c-fast">Maybe<small>AquaCenter, alpha software</small></td></tr>
+<tr><td><b>What it becomes</b></td><td class="c-slow"><b>The time machine</b></td><td class="c-fast"><b>The smart display</b></td></tr>
+</tbody></table></div>
+<p class="cap">Source: EveryMac's iMac G4 boot table. The 1.25 GHz exists only in the 17 and 20 inch.</p>
+</div></section>
+<section class="win" id="road"><div class="tbar"><span>Roadmap · how far we push it</span></div><div class="wb">
+<h2>Eight phases, from the pickup to a new screen</h2>
+<p>Each phase ends with a "done when" test, so you know when to move on. Phases 3 to 6 can run in any order. Phase 8 is the only one that takes the G4 board out.</p>
+<div class="ladder" id="ladder"></div>
+<div class="phases" id="phases"></div>
+
+<div class="hv" id="homeview">
+<div class="hvhead"><span class="hvtag" style="background:#2f8a2f">Chosen build · replaces P4</span><h3>HomeView G4: the living-room screen, drawn by the gaming PC</h3></div>
+<div class="hvart" id="hvArt"></div>
+<p>A community build that turns an iMac G4 into a polished home display: clock, weather, calendar, now playing with lyrics, timers, recipes, lights and cameras, plus a wake-word voice assistant. The trick: a host computer draws every screen and sends it as a picture. In the original build the host is a Mac; this build uses a Windows gaming PC. The G4 only shows the frames, sends taps and plays sound.</p>
+<div class="three">
+<div class="box" style="--bc:var(--g)"><h3>Good for this unit</h3><ul>
+<li><b>Keeps the G4 board.</b> It runs as a Java app on Mac OS X 10.4 Tiger, so any speed works.</li>
+<li>One Ethernet cable from the gaming PC, with fixed addresses 10.77.0.1 (PC) and 10.77.0.2 (G4). No router, no Wi-Fi card needed.</li>
+<li>A plain Safari fallback page if the Java viewer is skipped.</li>
+<li>Home Assistant is optional, not required.</li></ul></div>
+<div class="box" style="--bc:var(--r)"><h3>The catch</h3><ul>
+<li><b>The original needs a Mac with macOS 13 or later</b> next to the iMac. This build runs it on a Windows gaming PC instead (ported 14.12.26).</li>
+<li>Its speech and calendar helpers only run on a Mac. This build reads the calendar from a private ICS link and Now Playing from the Sonos.</li>
+<li>Young project: one commit when this page was written.</li></ul></div>
+</div>
+<div class="callout" style="--bc:var(--g)"><b>The plan (decided 14.12.26).</b> Port the screen side (Python plus headless Chrome) to the Windows gaming PC, which is on 24/7 next to the TV desk. One Ethernet cable from the gaming PC to the iMac. The G4 keeps its board and runs the Java viewer on Tiger. </div>
+<div class="callout" style="--bc:var(--aqua)"><b>Status 14.12.26: port done, G4 test next.</b> The Windows port is in the private repo <a href="https://github.com/FAJ29/homeview-g4-windows" target="_blank" rel="noopener">FAJ29/homeview-g4-windows</a>, credited to <a href="https://github.com/Jesser722000/homeview-g4" target="_blank" rel="noopener">Jesser722000/homeview-g4</a> (MIT). It drew the Home screen and a test calendar on a non-Mac test machine. Not yet tested with the real G4. The setup steps are in WINDOWS.md in the repo.</div>
+<div class="callout" style="--bc:#6b6d78"><b>Parked for now: voice.</b> No wake word, no microphone, no spoken answers in the first version. The Mac-only speech helper is not needed. Voice can come back later through the gaming PC and Qwen.</div>
+<p class="cap">Sources: <a href="https://github.com/Jesser722000/homeview-g4" target="_blank" rel="noopener">GitHub: homeview-g4 (README read today)</a> · <a href="https://www.reddit.com/r/mac/comments/1xjnsea/gave_my_imac_g4_lamp_a_second_life_as_an_apple/" target="_blank" rel="noopener">Reddit r/mac: the builder's post</a> · <a href="https://www.youtube.com/watch?v=Mor11DgKxvs" target="_blank" rel="noopener">YouTube: the builder's video</a> · Related idea: <a href="https://www.reddit.com/r/VintageApple/comments/1xd1y4v/i_always_thought_that_the_g4_imacs_looked_like/" target="_blank" rel="noopener">r/VintageApple post</a>. Reddit and the video were not checked, so the details above come from the README.</p>
+</div>
+
+<h3 id="p8">Phase 8 in detail: the HDMI screen</h3>
+<p><b>The bad news first.</b> Juicy Crumb's DockLite G4 swaps the logic board for one with HDMI, audio and USB-C, and keeps the Pro Speakers working. But the shop lists it for the 17 inch 800 MHz, the 17 inch 1 GHz / 1.25 GHz and the 20 inch only, and says it is not compatible with the 15 inch.</p>
+<div class="tw"><table>
+<thead><tr><th>Route</th><th>What it means</th><th>Cost </th></tr></thead>
+<tbody>
+<tr><td><b>8A · Second iMac</b><small>recommended</small></td><td>Buy a cheap 17 inch iMac G4 on FINN, dead or alive, and put the DockLite in that one. The 15 inch stays the time machine. Two domes on the desk: one 2002, one an HDMI screen for the gaming PC.<small>Board swap needs only a screwdriver; Juicy Crumb says it is fully reversible.</small></td><td>4 500–7 500 kr<small>donor 1 000–1 500, board $386 ex GST, shipping, 25 % Norwegian VAT and a customs fee</small></td></tr>
+<tr><td><b>8B · DIY on the 15 inch</b></td><td>Forum guide: an HDMI breakout on the screen cable, a separate power supply and a step-down converter. The G4 board comes out.<small>The forum builder says: if your iMac G4 works, don't do it.</small></td><td>300–800 kr<small>parts, plus time</small></td></tr>
+<tr><td><b>8C · Skip it</b></td><td>Keep it a G4. The living-room TV and the Lenovo already give a big modern screen.</td><td>0 kr</td></tr>
+</tbody></table></div>
+<div class="callout" style="--bc:var(--r)"><b>The conflict with phases 3 to 7.</b> While any HDMI board is in, the dome has no G4: no OS 9, no Tiger, no Dashboard widgets. It becomes a monitor for another computer. That is why it comes last, and why 8A keeps two machines. If you ever do 8B, keep the G4 board, its cables and screws in an antistatic bag, so you can put it back.</div>
+<p class="cap">Price: <a href="https://juicycrumb.com/product/docklite-g4/" target="_blank" rel="noopener">juicycrumb.com, DockLite G4</a>, read today. The shop does not say on the page which currency it uses, so the krone range is wide. <a href="https://www.toll.no/no/netthandel/VOEC" target="_blank" rel="noopener">Toll.no</a> explains the MVA on imports.</p>
+</div></section><section class="win" id="time"><div class="tbar"><span>Zone 0 · The 20-year time machine</span></div><div class="wb">
+<h2>One machine, 1984 to 2006</h2>
+<p>A Reddit thread says it well. Probably: OS 9 runs most Mac software from 1984 to about 2002, and Tiger runs the rest up to about 2006. Like a DOS, a Windows 95 and a Windows XP PC in one white dome. This zone works with no Lenovo and no internet.</p>
+<div class="cards" id="zone0"></div>
+</div></section><section class="win" id="community"><div class="tbar"><span>Community · what owners do with theirs</span></div><div class="wb">
+<h2>Where the iMac G4 people hang out</h2>
+<p>The machine is 20 years old, but its owners are busy. These are the places where they share builds, software and fixes.</p>
+<div class="cards hubs" id="hubs"></div>
+<h2 style="margin-top:26px">What they built</h2>
+<p>Two piles. The first keeps the G4 alive. The second throws its board away; the internet loves these, but a working unit should not get this treatment.</p>
+<div class="seg small" role="group" aria-label="Filter builds" id="artFilter">
+  <button type="button" data-f="all" aria-pressed="true">All 14</button>
+  <button type="button" data-f="keep" aria-pressed="false">Keeps the G4</button>
+  <button type="button" data-f="gut" aria-pressed="false">Guts out</button>
+</div>
+<div class="zonehead grp-keep" style="--zc:var(--g)"><i></i><h3>Keep the G4 alive</h3></div>
+<div class="cards grp-keep" id="artKeep"></div>
+<div class="zonehead grp-gut" style="--zc:var(--r)"><i></i><h3>Guts out: the famous mods</h3></div>
+<div class="cards grp-gut" id="artGut"></div>
+</div></section>
+<section class="win" id="zones"><div class="tbar"><span>Zones 1 to 3 · The smart display</span></div><div class="wb">
+<h2>From the box, to past the edge, to over the wall</h2>
+<p>These need the Lenovo for data and the gaming PC for AI. Tags show the system each needs.</p>
+<div class="seg small" role="group" aria-label="Filter by system" id="zoneFilter"><button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="Tiger" aria-pressed="false">Tiger</button><button type="button" data-f="Leopard" aria-pressed="false">Leopard</button></div>
+<div id="zoneTiles"></div>
+</div></section><section class="win" id="flow"><div class="tbar"><span>How the full build works</span></div><div class="wb">
+<div class="screen" id="flowBox"></div>
+<p class="cap">Left to right. The yellow box is the iMac. Everything that needs HTTPS, keys or heavy work stays on the Lenovo and the gaming PC. The iMac speaks plain HTTP over a cable inside the home. Pink is the AI path through Hermes to Qwen, and the AirPlay path (Leopard only). Swipe sideways on the phone.</p>
+</div></section><section class="win" id="ai"><div class="tbar"><span>Who does the thinking</span></div><div class="wb">
+<h2>Qwen for live, Claude for daily</h2>
+<p><b>The rule:</b> anything live or frequent goes to Qwen through Hermes, because it costs nothing per call. Anything once a day or once a week that must read well goes to Claude as a scheduled job.</p>
+<div class="tw"><table>
+<thead><tr><th>Job</th><th>Engine</th><th>A month Unverified: </th></tr></thead>
+<tbody>
+<tr><td>Morning brief: Channel 26, teletext page 106, the 07:40 voice line</td><td>Claude<small>daily 06:00</small></td><td>$1.35 Sonnet<small>$2.70 Opus</small></td></tr>
+<tr><td>Friday jukebox mix from the week on Sonos</td><td>Claude<small>weekly</small></td><td>$0.30 Sonnet<small>$0.60 Opus</small></td></tr>
+<tr><td>Sunday letter on one Dashboard page</td><td>Claude<small>weekly</small></td><td>$0.30 Sonnet<small>$0.60 Opus</small></td></tr>
+<tr><td>Live chat, the listening iMac</td><td>Qwen<small>any time</small></td><td>0 kr<small>self-hosted on a Mac Studio</small></td></tr>
+<tr><td><b>Scheduled jobs, total</b></td><td></td><td><b>about $2</b><small>20–25 kr Sonnet</small></td></tr>
+</tbody></table></div>
+<p class="cap">Per million tokens today: Sonnet 5.5 $2 in, $10 out. Opus 5.5 $4 in, $20 out. Unverified: Token counts are estimates for short Norwegian texts.</p>
+<div class="callout" style="--bc:var(--r)"><b>One catch.</b> Probably: A schedule in Anthropic's cloud cannot reach the Lenovo or Sonos inside the home. Run it on the gaming PC: Windows Task Scheduler starts Claude Code headless at 06:00, it writes text files, the Lenovo serves them to the iMac.</div>
+</div></section><section class="win" id="value"><div class="tbar"><span>Value · is this a good investment?</span></div><div class="wb">
+<h2>A cheap hobby to own, not an investment</h2>
+<p><b>The honest answer first:</b> a used, unboxed 15 inch iMac G4 does not go up in value. It holds a few thousand kroner at best. The money stays roughly where it is, and the fun is the return. Only sealed or boxed units sell for collector money.</p>
+<div class="chart" id="valChart"></div>
+<p class="cap">Each bar is a real price found online, in kroner. Unverified conversion: about 10.5 kr per dollar and 11.5 kr per euro. The 2002 launch price is far off the chart.</p>
+
+<h3>What the prices say</h3>
+<div class="three">
+<div class="box" style="--bc:var(--r)"><h3>Working, no box</h3><p>A working 15 inch 800 MHz with OS 9 sold on Catawiki for <b>€55</b>, against an expert estimate of €200–250. FINN asks 1 000–2 000 kr. This unit cost 2 000 kr, the top of that range.</p></div>
+<div class="box" style="--bc:var(--y)"><h3>Boxed and complete</h3><p>A boxed 15 inch 700 MHz with speakers, keyboard and mouse sold at RR Auction for <b>$334</b> in August 2024. A boxed G4 Cube with its display: $1,140.</p></div>
+<div class="box" style="--bc:var(--g)"><h3>Sealed: different world</h3><p>A sealed first iPod sold for <b>$29,000</b> in 2023. A sealed 2003 iMac G4 has been listed on eBay at $100k, then $55k, with no sale reported.</p></div>
+</div>
+
+<h3>The numbers, 5 to 10 years out</h3>
+<div class="tw"><table>
+<thead><tr><th>Item</th><th>Spend</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>The iMac</td><td>2 000 kr</td><td>paid</td></tr>
+<tr><td>SSD, RAM, battery, fan clean</td><td>300–800 kr</td><td>estimate; reversible</td></tr>
+<tr><td>HomeView, software</td><td>0 kr</td><td>runs on the gaming PC</td></tr>
+<tr><td><b>Total in</b></td><td><b>2 300–2 800 kr</b></td><td></td></tr>
+<tr><td><b>Resale if kept original and working</b></td><td><b>1 500–3 000 kr</b></td><td>unverified estimate; condition decides</td></tr>
+</tbody></table></div>
+<div class="callout" style="--bc:var(--g)"><b>Read it as rent, not return.</b> If it resells near the low end, owning it costs about 100 to 250 kr a year, roughly a pizza per year, for a working design icon on the TV desk. That is the deal.</div>
+
+<h3>Use it every day, keep its value</h3>
+<p>The rule: every change must be undoable, and every original part stays in a labelled bag.</p>
+<div class="cards keep" id="keepCards"></div>
+<p class="cap">Sources: <a href="https://www.catawiki.com/ja/l/102478155-apple-imac-g4-m6498-iconic-sunflower-design-fully-working-computer" target="_blank" rel="noopener">Catawiki, iMac G4 M6498</a> · <a href="https://www.rrauction.com/auctions/lot-detail/li/349047806984080/cat/0" target="_blank" rel="noopener">RR Auction, boxed iMac G4, Aug 2024</a> · <a href="https://web-2.rrauction.com/auctions/lot-detail/348386606903044-apple-power-mac-g4-cube-desktop-computer-and-apple-studio-display-17-inch-with-boxes/" target="_blank" rel="noopener">RR Auction, G4 Cube, Mar 2024</a> · <a href="https://9to5mac.com/2023/08/03/sealed-original-ipod-breaks-record-29000-sale/" target="_blank" rel="noopener">9to5Mac, sealed iPod $29,000</a> · <a href="https://forums.macrumors.com/threads/100k-imac-g4.2477339/" target="_blank" rel="noopener">MacRumors, the $100k sealed iMac G4</a> · <a href="https://forums.macrumors.com/threads/imac-g4-absurd-prices.2218043/page-3" target="_blank" rel="noopener">MacRumors, "iMac G4 absurd prices"</a> · <a href="https://www.apple.com/newsroom/2002/01/07Apple-Unveils-the-New-iMac/" target="_blank" rel="noopener">Apple, launch prices 2002</a>. FINN does not show sold prices, so FINN figures are asking prices.</p>
+</div></section>
+
+<section class="win" id="catch"><div class="tbar"><span>The catch</span></div><div class="wb">
+<h2>Before anyone gets too excited</h2>
+<div class="cards catch" id="catchCards"></div>
+</div></section>
+<section class="win" id="limits"><div class="tbar"><span>Limits and cost</span></div><div class="wb">
+<div class="three">
+<div class="box" style="--bc:var(--r)"><h3>The wall</h3><ul>
+<li>Probably: <b>Wi-Fi is a trap.</b> Old AirPort cards and WPA2 do not mix. Use Ethernet.</li>
+<li><b>No modern browser.</b> TenFourFox ended in 2021. The WebOne proxy helps simple sites only.</li>
+<li>Probably: <b>Age.</b> Power supply, backlight, disk and arm spring are over 20 years old.</li>
+<li><b>No touch screen.</b> The iPhone stays the Sonos remote.</li>
+<li>Unverified: <b>Power</b> 60–100 W when on. Let Energy Saver sleep it at 23:00.</li>
+</ul></div>
+<div class="box" style="--bc:var(--aqua)"><h3>Cost, all in</h3><table><tbody id="costBody"></tbody></table>
+<p class="no" style="margin-top:8px">About 2 300 to 3 000 kr all in, plus power. Software is free. AI runs on a self-hosted Qwen.</p></div>
+</div>
+</div></section><section class="win" id="src"><div class="tbar"><span>Sources</span></div><div class="wb">
+<ol class="srcs" id="srcList"></ol>
+<p class="no">The Reddit thread that started this: <a href="https://www.reddit.com/r/VintageApple/comments/1q8d6eh/been_offered_an_imac_g4_what_can_you_actually_do/">r/VintageApple, "Been offered an iMac G4"</a>. </p>
+</div></section>
+<footer>■ END OF PAGE · RETROTECH ■</footer>
+</main>
+<script>
+const S=(x,y,s,f='#3fe0ff',z=16,o='')=>`<text class="tt" x="${x}" y="${y}" fill="${f}" font-size="${z}" ${o}>${s}</text>`;
+const L=(x,y,s,o='')=>`<text class="lb" x="${x}" y="${y}" ${o}>${s}</text>`;
+const P=(cx,cy,r,deg)=>{const a=(deg-90)*Math.PI/180;return [(cx+r*Math.cos(a)).toFixed(1),(cy+r*Math.sin(a)).toFixed(1)]};
+const ticks=(cx,cy,r1,r2,a0,a1,n,col,w=1.5)=>Array.from({length:n+1},(_,i)=>{const d=a0+(a1-a0)*i/n,[x1,y1]=P(cx,cy,r1,d),[x2,y2]=P(cx,cy,r2,d);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}"/>`}).join('');
+const needle=(cx,cy,len,deg,col,w=3)=>{const [x,y]=P(cx,cy,len,deg);return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`};
+const scr=(inner,bg='#2a4f8f')=>`<svg viewBox="0 0 300 200" role="img" aria-label="iMac G4 screen mock-up"><path d="M150 178 Q166 150 160 112" stroke="#c9c9c9" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M92 200 A58 30 0 0 1 208 200 Z" fill="#f1f1f1"/><rect x="40" y="6" width="220" height="146" rx="5" fill="#f6f6f6" stroke="#d0d0d0"/><rect x="50" y="14" width="200" height="124" fill="${bg}"/><svg x="50" y="14" width="200" height="124" viewBox="0 0 200 124">${inner}</svg></svg>`;
+const T=(x,y,t,c='#fff',z=10,o='')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${c}" ${o}>${t}</text>`;
+const TT=(x,y,t,c='#3fe0ff',z=14,o='')=>`<text class="tt" x="${x}" y="${y}" font-size="${z}" fill="${c}" ${o}>${t}</text>`;
+const menu=`<rect width="200" height="8" fill="#e9e9e9"/><text x="4" y="6.500" font-size="6" fill="#222"> Finder  File  Edit  View</text>`;
+const Z=[
+{k:'z1',col:'var(--g)',h:'Zone 1 · Inside the box',p:'It does these by itself, with the software of its time. This is what you get the first weekend.',t:[
+ {n:'Tiger Station',d:'Your own Dashboard widgets: clock, Yr, power price, bus, Sonos. Press F12 and they fly in.',g:'Likely',e:'3–5 evenings',os:'Tiger',need:['Lenovo data'],
+  s:scr(menu+`<circle cx="40" cy="48" r="22" fill="#fff" stroke="#999" stroke-width="2"/>${needle(40,48,15,300,'#222',2)}${needle(40,48,11,60,'#222',2.5)}<rect x="72" y="26" width="62" height="44" rx="6" fill="#4a79c9"/>${T(80,54,'-4°','#fff',20,'font-weight="600"')}<rect x="142" y="26" width="48" height="44" rx="6" fill="#222"/><circle cx="166" cy="44" r="10" fill="#111" stroke="#444"/><circle cx="166" cy="44" r="3" fill="#d33"/>${T(150,64,'◀◀ ▶ ▶▶','#fff',7)}<rect x="16" y="82" width="174" height="32" rx="6" fill="#0b1a3a" opacity=".9"/>${T(24,96,'Bus 31 in 6 min')}${T(24,108,'Power NO1 1.42 kr · high','#ffe14d')}`)},
+ {n:'The 2002 studio',d:'GarageBand, iMovie HD, iPhoto and the iTunes visualiser, as they were. A record of a time when Apple software felt like a toy.',g:'Certain',e:'1 evening',os:'Tiger',need:['iLife DVD or download'],
+  s:scr(menu+`<rect x="0" y="8" width="200" height="116" fill="#3a3a3a"/>${[0,1,2,3].map(i=>`<rect x="0" y="${14+i*22}" width="38" height="20" fill="#5a5a5a"/><rect x="${44+i*18}" y="${16+i*22}" width="${70-i*8}" height="16" rx="3" fill="${['#4fa3ff','#3ddc6a','#ffb03b','#c86bff'][i]}"/>`).join('')}<rect x="0" y="104" width="200" height="20" fill="#222"/>${T(70,117,'GarageBand 2','#ddd',9)}`)},
+ {n:'Classic games',d:'Bugdom, Nanosaur, Marathon via Aleph One, Halo, Quake III, Otto Matic. The games this machine was sold with, at full speed.',g:'Likely',e:'1 evening',os:'Tiger',need:['Macintosh Garden'],
+  s:scr(`<rect width="200" height="124" fill="#1d6b2a"/><rect y="70" width="200" height="54" fill="#2e8a3a"/><circle cx="160" cy="28" r="14" fill="#ffe14d"/><ellipse cx="80" cy="84" rx="20" ry="13" fill="#d04a2a"/><circle cx="74" cy="80" r="3" fill="#fff"/><circle cx="86" cy="80" r="3" fill="#fff"/>${[30,120,150].map(x=>`<rect x="${x}" y="56" width="6" height="30" fill="#6b3f22"/><circle cx="${x+3}" cy="52" r="12" fill="#3a9a3a"/>`).join('')}`+TT(6,16,'SCORE 004120','#fff',13))},
+ {n:'The talking house',d:'At 07:40 the system voice says your bus time. Tiger has speech recognition too: say "play jazz" and an AppleScript tells the Lenovo to start Sonos.',g:'Likely',e:'2–3 evenings',os:'Tiger',need:['USB mic about 100 kr','Claude: daily script'],
+  s:scr(menu+`<circle cx="100" cy="58" r="30" fill="#1a1a1a" stroke="#888" stroke-width="2"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${78+i*7}" y="${58-[6,12,20,14,22,10,6][i]/1}" width="4" height="${[6,12,20,14,22,10,6][i]*2}" fill="#3fe0ff"/>`).join('')}<rect x="30" y="94" width="140" height="22" rx="10" fill="#fff"/>${T(40,109,'"Bus 31 leaves in 6 minutes"','#222',9)}`)}
+]},
+{k:'z2',col:'var(--y)',h:'Zone 2 · Past the edge, with the Lenovo and the gaming PC',p:'The iMac cannot reach the modern internet by itself. The Lenovo and the gaming PC do the heavy work and hand it over in a form a 2004 machine can read.',t:[
+ {n:'The iMac that listens',d:'Say "what is the weather tomorrow?". A USB mic sends the audio to the gaming PC. Speech-to-text runs on its GPU, Qwen writes the answer through Hermes, and a Norwegian voice reads it out of the Pro Speakers. The 2004 machine becomes a smart speaker with a screen.',g:'Guessing',e:'2–3 weeks',os:'Tiger',need:['USB mic about 100 kr','GPU speech-to-text','Hermes → Qwen'],
+  s:scr(`<rect width="200" height="124" fill="#0b1250"/><circle cx="100" cy="46" r="26" fill="none" stroke="#3fe0ff" stroke-width="2"/><circle cx="100" cy="46" r="34" fill="none" stroke="#3fe0ff" stroke-width="1" opacity=".5"/><rect x="94" y="30" width="12" height="22" rx="6" fill="#fff"/><path d="M88 46 q12 16 24 0" stroke="#fff" stroke-width="2" fill="none"/>${T(100,92,'"what is the weather tomorrow?"','#ffe14d',9,'text-anchor="middle"')}${T(100,108,'Tomorrow: -2°, sun, light wind.','#fff',9,'text-anchor="middle"')}`,'#0b1250')},
+ {n:'Sonos jukebox',d:'A full-screen album wall in Cover Flow style. Click a cover and the Lenovo tells Sonos to play it. The Pro Speakers stay quiet; the music is in the Sonos.',g:'Likely',e:'1–2 weeks',os:'Tiger',need:['Lenovo + SoCo','Claude: weekly mix'],
+  s:scr(`<rect width="200" height="124" fill="#000"/>${[-2,-1,1,2].map(i=>`<polygon points="${100+i*34-14},${40+Math.abs(i)*2} ${100+i*34+14},${44-Math.abs(i)*2} ${100+i*34+14},${84+Math.abs(i)*2} ${100+i*34-14},${80-Math.abs(i)*2}" fill="${['#c86bff','#4fa3ff','#ffb03b','#3ddc6a','#ff4b3e'][i+2]}" opacity=".75"/>`).join('')}<rect x="74" y="30" width="52" height="52" fill="#1b1bb0"/><circle cx="100" cy="56" r="16" fill="#111"/><circle cx="100" cy="56" r="5" fill="#d33"/><rect x="74" y="82" width="52" height="16" fill="#1b1bb0" opacity=".25"/>${T(100,108,'Kind of Blue · Miles Davis','#fff',8,'text-anchor="middle"')}${T(100,119,'▶ Stue · Sonos','#ffe14d',8,'text-anchor="middle"')}`)},
+ {n:'Channel 26 screen saver',d:'When nobody touches it, the iMac becomes your own weather channel: Yr, bus, power price, fjord temperature, with a ticker. A Quartz Composer or full-screen widget.',g:'Likely',e:'1 week',os:'Tiger',need:['Lenovo data','Claude: morning brief'],
+  s:scr(`<rect y="10" width="200" height="18" fill="#e8862a"/>`+TT(6,24,'CHANNEL 26 · OSLO NOW','#fff',15)+TT(10,78,'-4°','#ffe14d',46)+TT(96,62,'Light snow','#fff',16)+TT(96,80,'Wind NE 3 m/s','#3fe0ff',13)+`<rect y="104" width="200" height="16" fill="#0b1250"/>`+TT(4,116,'BUS 31 IN 6 MIN · POWER 1.42 KR','#ffe14d',11),'#1a2a8f')},
+ {n:'Page 100 on the iMac',d:'The teletext pages, drawn in a window with real teletext block graphics. Number keys jump to pages, as on a TV remote.',g:'Likely',e:'3–5 evenings',os:'Tiger',need:['Lenovo pages','Claude: page 106 digest'],
+  s:scr(`<rect width="200" height="124" fill="#000"/>`+TT(4,12,'P103 POWER NO1 Mon 14 Dec','#ffe14d',11)+[3,5,8,12,9,6,4,7,11,13,10,6].map((h,i)=>`<rect x="${10+i*15}" y="${100-h*6}" width="11" height="${h*6}" fill="${h>10?'#ff4b3e':h>6?'#ffe14d':'#3ddc6a'}"/>`).join('')+`<rect x="4" y="108" width="48" height="10" fill="#ff4b3e"/><rect x="52" y="108" width="48" height="10" fill="#3ddc6a"/><rect x="100" y="108" width="48" height="10" fill="#ffe14d"/><rect x="148" y="108" width="48" height="10" fill="#3fe0ff"/>`)},
+ {n:'The modern web, through a bridge',d:'WebOne runs on the Lenovo as a proxy. It opens the HTTPS sites and hands plain HTTP to the old browser, so Wikipedia and simple sites load again.',g:'Likely',e:'1–2 evenings',os:'Tiger',need:['WebOne on Lenovo'],
+  s:scr(menu+`<rect x="6" y="12" width="188" height="108" fill="#fff"/><rect x="6" y="12" width="188" height="12" fill="#ddd"/>${T(10,21,'http://no.wikipedia.org/wiki/Oslo','#222',7)}${T(12,38,'Oslo','#222',14,'font-weight="600"')}${[0,1,2,3,4,5].map(i=>`<rect x="12" y="${46+i*8}" width="${120-i*6}" height="4" fill="#ccc"/>`).join('')}<rect x="140" y="44" width="48" height="40" fill="#9fb7c9"/>${T(12,104,'via Lenovo proxy, 0 errors','#2a8a3a',8)}`)},
+ {n:'A private AI on the G4',d:'A small Cocoa chat app on the iMac sends plain HTTP to a relay on the gaming PC. The relay hands it to Hermes, which calls Qwen on the office Mac Studio, a path that already works. Nothing new to install for the model.',g:'Likely',e:'1 week',os:'Tiger',need:['gaming PC relay','Hermes → Qwen'],
+  s:scr(menu+`<rect x="10" y="14" width="180" height="104" rx="4" fill="#e8e8e8"/><rect x="10" y="14" width="180" height="10" fill="#c9c9c9"/>${T(60,22,'Ask Qwen','#222',7)}<rect x="60" y="30" width="122" height="16" rx="8" fill="#4a79c9"/>${T(66,41,'What should I cook for dinner?','#fff',7.500)}<rect x="18" y="52" width="140" height="34" rx="8" fill="#fff"/>${T(24,63,'Laks og poteter, ovn 200°,','#222',7.500)}${T(24,74,'15 min. Power is cheap','#222',7.500)}${T(24,83,'til kl 17.','#222',7.500)}<rect x="18" y="98" width="164" height="14" fill="#fff" stroke="#aaa"/>${T(22,108,'_','#222',8)}`)}
+]},
+{k:'z3',col:'var(--r)',h:'Zone 3 · Over the wall',p:'Possible, but each one fights the hardware. Do these only if zone 2 bores you.',t:[
+ {n:'AirPlay receiver',d:'AquaCenter makes the iMac an AirPlay speaker. An iPhone sends Spotify to the Pro Speakers, and the screen shows the cover. This is the Spotify answer.',g:'Guessing',e:'1–2 evenings',os:'Leopard',need:['1 GB+ RAM','G4 barely tested','alpha software'],
+  s:scr(`<rect width="200" height="124" fill="#111"/><rect x="66" y="12" width="68" height="68" fill="#1db954"/><circle cx="100" cy="46" r="20" fill="#111"/>${[0,1,2].map(i=>`<path d="M${88} ${40+i*6} q12 -4 24 0" stroke="#1db954" stroke-width="2.500" fill="none"/>`).join('')}${T(100,94,'Streamed from iPhone','#fff',9,'text-anchor="middle"')}${T(100,106,'AirPlay · Pro Speakers','#3fe0ff',8,'text-anchor="middle"')}<rect x="40" y="112" width="120" height="3" fill="#333"/><rect x="40" y="112" width="52" height="3" fill="#1db954"/>`)},
+ {n:'Native Cocoa, built on the iMac',d:'Write an Objective-C app in Xcode 2.5 on the machine itself, and compile it on the G4. The vintage chip does the real work, not the Lenovo.',g:'Likely',e:'2–4 weeks',os:'Tiger',need:['Xcode 2.5','patience'],
+  s:scr(menu+`<rect x="6" y="12" width="188" height="108" fill="#fff"/><rect x="6" y="12" width="52" height="108" fill="#dfe5ee"/>${['Classes','  AppDelegate.m','  Jukebox.m','Resources','Products'].map((t,i)=>T(9,24+i*10,t,'#222',6.500)).join('')}${['#import <Cocoa/Cocoa.h>','@implementation Jukebox','- (IBAction)play:(id)s {','  [lenovo post:@"/sonos"];','}','@end'].map((t,i)=>`<text x="62" y="${26+i*11}" font-size="7" fill="${i==0?'#a0368c':i==3?'#c41a16':'#222'}" font-family="monospace">${t.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</text>`).join('')}<rect x="58" y="96" width="136" height="24" fill="#f3f3f3"/>${T(62,110,'Build succeeded · 0 warnings','#2a8a3a',7)}`)},
+ {n:'A second life on Linux',d:'Void Linux PPC or Adélie Linux would give a newer system and native shairport-sync. You lose Dashboard, Aqua and most of the charm. A side quest, not the main build.',g:'Guessing',e:'1–2 weeks',os:'Linux',need:['second disk','driver luck'],
+  s:scr(`<rect width="200" height="124" fill="#000"/>${['Void Linux ppc 6.x','imac-g4 login: farhan','$ shairport-sync -v','listening on :5000','$ _'].map((t,i)=>`<text x="6" y="${16+i*12}" font-size="8" fill="#3ddc6a" font-family="monospace">${t}</text>`).join('')}`)},
+ {n:'Restore and mod',d:'An SSD on an IDE adapter makes it silent and quick. Maximum RAM, a new clock battery, new thermal paste and a fan clean. The arm stays as it is: it is the reason you bought it.',g:'Likely',e:'2–3 evenings',os:'any',need:['300–600 kr','careful hands'],
+  s:`<svg viewBox="0 0 300 200" role="img" aria-label="Open iMac G4 base with parts"><ellipse cx="150" cy="120" rx="120" ry="66" fill="#f1f1f1"/><ellipse cx="150" cy="120" rx="104" ry="54" fill="#3a3a3a"/><rect x="70" y="92" width="62" height="42" rx="3" fill="#2a8a3a"/>${T(76,116,'SSD + IDE','#fff',10)}<rect x="146" y="86" width="64" height="18" fill="#1b5e9e"/>${T(152,99,'RAM 1 GB','#fff',10)}<circle cx="190" cy="134" r="12" fill="#ccc"/>${T(181,138,'3,6V','#222',7)}<circle cx="150" cy="70" r="18" fill="#666" stroke="#999"/>${T(132,48,'fan: clean','#ffe14d',9)}${T(12,190,'the base holds everything: disk, RAM, battery, power','#a9acd8',9)}</svg>`}
+]}];
+const tileOld=t=>`<div class="tile">${t.s}<div class="tb"><b>${t.n}</b><p>${t.d}</p><div class="need"><span class="os">${t.os}</span>${t.need.map(n=>`<span class="${/^Claude/.test(n)?'cl':/Qwen/.test(n)?'qw':''}">${n}</span>`).join('')}</div><small>${({Certain:'Done before',Likely:'Should work',Guessing:'Unverified'})[t.g]} · ${t.e}</small></div></div>`;
+
+/* data-flow chart */
+const ink='#eef0ff',mut='#a9acd8',Y='#ffe14d',G='#3ddc6a',M='#ff7ad9';
+const bx=(x,y,w,h,t,sub,st=mut,fill='#14143c')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill}" stroke="${st}" stroke-width="1.5"/><text x="${x+10}" y="${y+19}" font-size="13" fill="${ink}" font-weight="600">${t}</text>${(sub||[]).map((s,i)=>`<text x="${x+10}" y="${y+36+i*15}" font-size="11.500" fill="${s[1]||mut}">${s[0]}</text>`).join('')}`;
+const ar=(d,c,lab,lx,ly,anc='middle',dash='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" ${dash?'stroke-dasharray="5 4"':''} marker-end="url(#g6${c==Y?'y':c==G?'g':c==M?'m':'w'})"/>${lab?`<text x="${lx}" y="${ly}" font-size="11" fill="${c}" text-anchor="${anc}">${lab}</text>`:''}`;
+const mk=(id,c)=>`<marker id="g6${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${c}"/></marker>`;
+const flow6=`<svg viewBox="0 0 960 455" role="img" aria-label="Data flow for the full iMac G4 build: internet services feed four services on the Lenovo, which talk plain HTTP over Ethernet to five apps on the iMac; Sonos plays the music, and the iPhone can stream to the iMac by AirPlay"><defs>${mk('w',mut)}${mk('y',Y)}${mk('g',G)}${mk('m',M)}</defs>
+<text x="10" y="18" font-size="12" fill="${mut}">1 · INTERNET (HTTPS)</text><text x="230" y="18" font-size="12" fill="${mut}">2 · LENOVO + GAMING PC, 24/7</text><text x="560" y="18" font-size="12" fill="${Y}">3 · IMAC G4 · TIGER OR LEOPARD</text><text x="880" y="18" font-size="12" fill="${mut}">4 · YOU</text>
+${bx(10,30,170,32,'Yr, Entur, power price')}${bx(10,74,170,32,'NRK, web sites')}${bx(10,118,170,32,'Qwen, office Mac Studio',[],M)}${bx(10,162,170,32,'Album art, Sonos cloud')}
+${bx(230,30,250,62,'Data server',[['GET /state: one small JSON'],['every 60 s from the sources']])}
+${bx(230,102,250,50,'WebOne proxy',[['HTTPS outside, plain HTTP inside']])}
+${bx(230,162,250,50,'AI relay on the gaming PC',[['→ Hermes → Qwen · speech on GPU']],M)}
+${bx(230,222,250,62,'Sonos bridge (SoCo)',[['POST /sonos: play, pause, volume'],['now playing, album art']])}
+${bx(560,30,270,254,'The iMac apps',[['Dashboard widgets  ← /state','#eef0ff'],['Channel 26 screen saver  ← /state','#eef0ff'],['Page 100 window  ← pages','#eef0ff'],['Safari / TenFourFox  ← proxy','#eef0ff'],['AI chat + voice  ← gaming PC',M],['Jukebox  → /sonos','#eef0ff'],['say voice, 07:40 timer','#eef0ff'],['Speakable Items: "play jazz"','#eef0ff'],['AquaCenter AirPlay (Leopard)',M],[''],['never touches HTTPS itself']],Y,'#17174d')}
+${bx(230,330,250,50,'Sonos speakers',[['music in the room']])}
+${bx(560,330,270,50,'iPhone 14 Pro',[['Spotify, sent by AirPlay']])}
+${bx(10,230,170,50,'Ethernet cable',[['iMac ↔ router, no Wi-Fi']],G)}
+<circle cx="905" cy="90" r="16" fill="none" stroke="${ink}" stroke-width="2"/><path d="M877 156 Q905 102 933 156 Z" fill="none" stroke="${ink}" stroke-width="2"/>
+${[46,90,134,178].map((y,i)=>ar(`M180 ${y} L226 ${[60,126,186,250][i]}`,mut)).join('')}
+${ar('M480 52 H556',Y,'state',518,46)}${ar('M480 124 H556',Y,'web pages',518,118)}${ar('M480 184 H556',M,'answers',518,178)}${ar('M556 256 H484',Y,'commands',518,272)}
+${ar('M300 284 V326',mut,'play',294,310,'end')}${ar('M410 330 V288',mut,'now playing',416,310,'start')}
+${ar('M830 90 H873',mut,'',0,0)}${ar('M877 140 H834',mut,'',0,0)}<text x="905" y="60" font-size="11" fill="${mut}" text-anchor="middle">look, hear</text><text x="905" y="176" font-size="11" fill="${mut}" text-anchor="middle">keys, voice</text>
+${ar('M695 330 V288',M,'AirPlay audio',701,312,'start')}
+${ar('M355 380 V420 H930 V184',mut,'',0,0,'middle',1)}<text x="560" y="440" font-size="11" fill="${mut}">Sonos plays the music in the room. The Pro Speakers play only AirPlay and the voice.</text>
+<text x="10" y="300" font-size="11" fill="${G}">Plain HTTP stays inside your home network.</text><text x="10" y="316" font-size="11" fill="${G}">Only the Lenovo and the gaming PC go online.</text></svg>`;
+
+const $=id=>document.getElementById(id);
+const tagify=s=>s.replace(/\[Certain\]\s*/g,'').replace(/\[Likely\]\s*/g,'Probably: ').replace(/\[Guessing\]\s*/g,'Unverified: ');
+/* sources */
+const SRC=[
+['EveryMac: iMac G4 models and Mac OS 9 boot support','https://everymac.com/systems/apple/imac/imac-g4-flat-panel-faq/imac-g4-macos-x-support-boot-macos-9-windows-linux-compatibility.html'],
+['Reddit thread, r/VintageApple','https://www.reddit.com/r/VintageApple/comments/1q8d6eh/been_offered_an_imac_g4_what_can_you_actually_do/'],
+['MacRumors forum: iMac G4 music, MIDI and latency','https://forums.macrumors.com/threads/imac-g4-how-did-people-optimize-it-for-making-music-midi-rec-latency-issue.2247466'],
+['Sound On Sound: optimising G-series Macs','https://www.soundonsound.com/techniques/optimising-g-series-macs-imacs-part-1'],
+['PlayerPRO tracker, open source (SourceForge)','https://sourceforge.net/projects/playerpro/'],
+['Low End Mac: Painter 7 review','https://lowendmac.com/reviews/painter7.html'],
+['CDM: Quartz Composer, free visuals tool in Tiger','https://cdm.link/more-on-quartz-composer-free-interactive-os-x-tiger-tool/'],
+['Psonice: Mac demoscene in Quartz Composer','https://psonice.untergrund.net/tutorials.html'],
+['Adorama: why photographers revive CCD digicams','https://www.adorama.com/alc/photographers-reviving-vintage-ccd-digicams/'],
+['TinkerDifferent: iMac G4 "Ichigo Daifuku"','https://tinkerdifferent.com/goto/post?id=44707'],
+['MoMA collection: iMac G4, object 113.2003','https://www.moma.org/collection/works/88065'],
+['MacRumors: iMac G4 turned into a desk lamp (2020)','https://www.macrumors.com/2020/02/02/imac-g4-lamp/'],
+['Hackaday: G4 iMac gets an M1 heart transplant (2022)','https://hackaday.com/2022/03/08/g4-imac-gets-an-m1-heart-transplant'],
+['Tom\'s Hardware: Action Retro puts an M4 in an iMac G4 (2024)','https://www.tomshardware.com/software/macos/apple-m4-revitalizes-decades-old-imac-g4-out-with-the-powerpc-chip-in-with-the-new-apple-silicon'],
+['jcs.org: iMac G4(K), a 4K panel and an M4 (2025)','https://jcs.org/2025/02/26/imacg4k'],
+['MacRumors forum: 15 inch iMac G4 to HDMI display','https://forums.macrumors.com/threads/imac-g4-15-to-hdmi-display-conversion.2386514/'],
+['Hackster: half-size iMac G4 replica with an Intel NUC','https://www.hackster.io/news/using-an-intel-nuc-to-build-a-miniature-imac-g4-lamp-that-actually-runs-macos-7e5666aa7cd9'],
+['Engadget: setting up a "Writing Mac" (2009)','https://www.engadget.com/2009-09-09-setting-up-a-writing-mac.html'],
+['MacRumors forum: Nocturnal, distraction-free writing in Tiger','https://forums.macrumors.com/threads/nocturnal-distraction-free-writing-in-tiger.2032079'],
+['WebOne proxy for old browsers (GitHub)','https://github.com/atauenis/webone'],
+['Juicy Crumb: DockLite G4 (compatibility and price)','https://juicycrumb.com/product/docklite-g4/'],
+['discord-lite for Mac OS X 10.4 Tiger (GitHub)','https://github.com/dosdude1/discord-lite'],
+['MacRumors: Sage, an AI front end for PowerPC Macs','https://forums.macrumors.com/threads/sage-a-fully-featured-ai-frontend-for-powerpc-macs.2475905'],
+['MacRumors: Tusk, a Mastodon client for PowerPC Leopard','https://forums.macrumors.com/threads/tusk-a-mastodon-client-for-powerpc-mac-leopard.2483420/'],
+['GitHub: homeview-g4, HomeView-style display for the iMac G4','https://github.com/Jesser722000/homeview-g4'],
+['Reddit r/mac: HomeView G4 builder\'s post','https://www.reddit.com/r/mac/comments/1xjnsea/gave_my_imac_g4_lamp_a_second_life_as_an_apple/'],
+['YouTube: HomeView G4 builder\'s video','https://www.youtube.com/watch?v=Mor11DgKxvs'],
+['Reddit r/VintageApple: related iMac G4 idea','https://www.reddit.com/r/VintageApple/comments/1xd1y4v/i_always_thought_that_the_g4_imacs_looked_like/'],
+];
+const sref=(...n)=>n.map(i=>`<a href="${SRC[i-1][1]}" target="_blank" rel="noopener">[${i}]</a>`).join(' ');
+/* drawing */
+const OS9=(t)=>`<rect width="200" height="9" fill="#ddd"/><rect y="9" width="200" height=".6" fill="#888"/>${T(5,7,' File Edit View Special','#111',6.5)}`;
+const pwin=(x,y,w,h,title,inner='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#eee" stroke="#555" stroke-width=".8"/><rect x="${x}" y="${y}" width="${w}" height="9" fill="#ccc"/>${[2,4,6].map(d=>`<line x1="${x+12}" x2="${x+w-4}" y1="${y+d+.5}" y2="${y+d+.5}" stroke="#999" stroke-width=".5"/>`).join('')}<rect x="${x+w/2-title.length*1.9-3}" y="${y}" width="${title.length*3.8+6}" height="9" fill="#ccc"/>${T(x+w/2,y+7,title,'#111',6.5,'text-anchor="middle" font-weight="700"')}<rect x="${x+3}" y="${y+2}" width="5" height="5" fill="#eee" stroke="#555" stroke-width=".5"/>${inner}`;
+const scene=(inner,bg='#eceef3')=>`<svg viewBox="0 0 300 200" role="img"><rect width="300" height="200" fill="${bg}"/>${inner}</svg>`;
+const dome=(cx=150,y=196,s=1,cut=false)=>`<path d="M${cx-58*s} ${y} A${58*s} ${30*s} 0 0 1 ${cx+58*s} ${y} Z" fill="#f6f6f6" stroke="#bbb"/>${cut?'':''}`;
+const arm=(cx=150,s=1)=>`<path d="M${cx} ${196-24*s} Q${cx+16*s} ${196-50*s} ${cx+10*s} ${196-88*s}" stroke="#c4c4c4" stroke-width="${8*s}" fill="none" stroke-linecap="round"/>`;
+const head=(x,y,w,h,inner,bg='#2a4f8f')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#f6f6f6" stroke="#c8c8c8"/><rect x="${x+w*.045}" y="${y+h*.055}" width="${w*.91}" height="${h*.85}" fill="${bg}"/>${inner}`;
+/* zone 0 */
+const Z0=[
+{n:'Dual boot: 1999 or 2005',d:'Two systems on one disk. Hold Option at the chime and pick Mac OS 9.2.2 or Tiger. The Startup Disk panel does it from inside too.',g:'Certain',e:'1 evening',os:'OS 9 + Tiger',need:['2002 model','OS 9.2.2 image'],src:[1],
+ s:scr(OS9()+pwin(20,16,160,100,'Startup Disk',`<rect x="38" y="36" width="44" height="34" rx="3" fill="#fff" stroke="#1f63d6" stroke-width="2"/><rect x="46" y="42" width="28" height="18" fill="#9aa" stroke="#555" stroke-width=".6"/>${T(60,82,'Mac OS 9.2.2','#111',7,'text-anchor="middle"')}<rect x="118" y="36" width="44" height="34" rx="3" fill="#fff" stroke="#999"/><rect x="126" y="42" width="28" height="18" fill="#7ab" stroke="#555" stroke-width=".6"/>${T(140,82,'Mac OS X 10.4','#111',7,'text-anchor="middle"')}<rect x="122" y="94" width="48" height="14" rx="7" fill="#ddd" stroke="#555" stroke-width=".6"/>${T(146,104,'Restart','#111',7,'text-anchor="middle"')}`),'#8a8fb5')},
+{n:'The CD-ROM shelf',d:'The late-90s heyday of games and learning discs: Myst, Marathon, Bugdom, Kid Pix, the encyclopedias. OS 9 runs them natively, at the speed they were made for.',g:'Likely',e:'weekends',os:'OS 9',need:['Macintosh Garden','a used CD box'],src:[2],
+ s:scr(`<rect width="200" height="124" fill="#2b3a2a"/>${['#d33a2c','#e0a100','#3a9b3a','#2e7fd1','#8b3fb0','#e8771e','#ccc'].map((c,i)=>`<rect x="${14+i*25}" y="${22+(i%2)*4}" width="20" height="72" fill="${c}" stroke="#111" stroke-width=".6"/>`).join('')}<circle cx="150" cy="104" r="16" fill="#e8e8ee" stroke="#999"/><circle cx="150" cy="104" r="4" fill="#2b3a2a"/>${T(14,112,'1993–2002','#ffe14d',10,'class="tt"')}`)},
+{n:'The writing desk',d:'No browser, no chat, one window. ClarisWorks or Word 98 in OS 9, or Nocturnal on Tiger. People build "Writing Macs" for exactly this.',g:'Likely',e:'1 evening',os:'OS 9 or Tiger',need:['nothing'],src:[18,19,2],
+ s:scr(`<rect width="200" height="124" fill="#fdfbf3"/>${[20,32,44,56,68,80].map((y,i)=>`<rect x="22" y="${y}" width="${[150,140,156,120,148,70][i]}" height="5" rx="1" fill="#2a2a2a" opacity=".75"/>`).join('')}<rect x="94" y="78" width="2" height="9" fill="#1f63d6"/>${T(22,108,'chapter 1 · 1 204 words','#777',7)}`,'#fdfbf3')},
+{n:'The HyperCard workshop',d:'Build your own clickable stacks, the tool behind Myst. A home-made museum of your trips, or a choose-your-own-adventure for a niece.',g:'Likely',e:'ongoing',os:'OS 9',need:['HyperCard 2.4'],src:[2],
+ s:scr(`<rect width="200" height="124" fill="#fff"/><rect x="10" y="8" width="180" height="108" fill="#fff" stroke="#000"/><path d="M30 90 L60 50 L80 72 L105 40 L140 90 Z" fill="none" stroke="#000"/><circle cx="150" cy="34" r="9" fill="none" stroke="#000"/>${T(24,30,'THE FJORD, 2026','#000',9,'font-family="Chicago,monospace" font-weight="700"')}<rect x="140" y="96" width="38" height="14" rx="7" fill="#fff" stroke="#000"/>${T(159,106,'Next ►','#000',7,'text-anchor="middle"')}`,'#fff')},
+{n:'The bridge machine',d:'It speaks to old Macs over AppleTalk and to new ones over FireWire, USB and Ethernet. Move files between eras, or run an old scanner.',g:'Likely',e:'when needed',os:'OS 9 + Tiger',need:['FireWire','USB floppy'],src:[2],
+ s:scene(`<rect x="20" y="70" width="60" height="70" rx="4" fill="#e8e3d0" stroke="#999"/><rect x="28" y="78" width="44" height="34" fill="#3a3a3a"/>${T(50,156,'1989','#555',10,'text-anchor="middle"')}<rect x="220" y="66" width="70" height="46" rx="3" fill="#c9ccd4" stroke="#888"/><rect x="214" y="112" width="82" height="6" rx="2" fill="#aaa"/>${T(255,156,'2026','#555',10,'text-anchor="middle"')}<g transform="translate(150 98) scale(.42) translate(-150 -110)">${dome()}${arm()}${head(40,6,220,146,'','#2a4f8f')}</g>${`<path d="M82 105 H102" stroke="#1f63d6" stroke-width="3" stroke-dasharray="5 3"/><path d="M198 95 H218" stroke="#3a9b3a" stroke-width="3" stroke-dasharray="5 3"/>`}${T(92,182,'AppleTalk','#1f63d6',10,'text-anchor="middle" font-weight="700"')}${T(208,182,'FireWire, USB','#2f8a2f',10,'text-anchor="middle" font-weight="700"')}`)},
+];
+/* art: keep alive */
+const AK=[
+{n:'HomeView G4',d:'A host computer renders a polished smart-home screen and voice assistant, and the G4 shows it over one Ethernet cable. Keeps the G4 board. The original host is a Mac with macOS 13+; this build uses a Windows PC.',g:'Likely',e:'a weekend +',os:'Tiger',need:['host computer','Ethernet cable'],src:[25],
+ s:scr(`<defs><linearGradient id="hvb2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5b9a"/><stop offset="1" stop-color="#b45f8d"/></linearGradient></defs><rect width="200" height="124" fill="url(#hvb2)"/><rect x="8" y="8" width="88" height="66" rx="7" fill="#fff" opacity=".25"/><circle cx="52" cy="41" r="22" fill="none" stroke="#fff" stroke-width="2"/><path d="M52 41 V25 M52 41 L63 47" stroke="#fff" stroke-width="2.5"/><rect x="104" y="8" width="88" height="66" rx="7" fill="#fff" opacity=".25"/>${T(112,30,'Oslo','#fff',9)}${T(112,58,'-4°','#fff',20,'font-weight="700"')}<rect x="8" y="82" width="184" height="34" rx="7" fill="#fff" opacity=".25"/><rect x="14" y="88" width="22" height="22" rx="3" fill="#d33a2c"/>${T(44,103,'Now playing','#fff',9,'font-weight="700"')}`,'#3b5b9a')},
+{n:'Period music studio',d:'A FireWire audio box and a MIDI keyboard, GarageBand or Logic Express on Tiger, or the OS 9 classics. Max the RAM, small buffer, no quantize while you record.',g:'Likely',e:'2 evenings',os:'OS 9 or Tiger',need:['FireWire interface','MIDI keyboard'],src:[3,4,2],
+ s:scr(`<rect width="200" height="124" fill="#3a3a3a"/>${[0,1,2,3].map(i=>`<rect x="0" y="${8+i*20}" width="34" height="18" fill="#555"/>${T(3,20+i*20,['Drums','Bass','Keys','Vox'][i],'#ddd',7)}<rect x="${40+i*14}" y="${10+i*20}" width="${80-i*10}" height="14" rx="3" fill="${['#2e7fd1','#3a9b3a','#e0a100','#8b3fb0'][i]}"/>`).join('')}<rect y="92" width="200" height="32" fill="#e9e9e9"/>${Array.from({length:14},(_,i)=>`<rect x="${6+i*13.4}" y="94" width="12" height="28" fill="#fff" stroke="#999" stroke-width=".5"/>`).join('')}${[0,1,3,4,5,7,8,10,11,12].map(i=>`<rect x="${15+i*13.4}" y="94" width="7" height="16" fill="#222"/>`).join('')}`,'#3a3a3a')},
+{n:'Tracker and chiptune lab',d:'PlayerPRO, the classic Mac tracker, is open source now. Write 4-channel MOD music in hex columns, as the demoscene did.',g:'Likely',e:'ongoing',os:'OS 9',need:['PlayerPRO'],src:[5],
+ s:scr(`<rect width="200" height="124" fill="#101820"/>${Array.from({length:10},(_,r)=>`${T(4,14+r*11,String(r).padStart(2,'0'),'#6a7',8,'class="tt"')}${[0,1,2,3].map(c=>T(22+c*44,14+r*11,(r+c)%3?'--- ..':['C-4 01','E-4 02','G-3 05','A#5 03'][c],r===4?'#ffe14d':'#3fe0ff',8.5,'class="tt"')).join('')}`).join('')}<rect x="0" y="50" width="200" height="12" fill="#ffffff" opacity=".08"/>`,'#101820')},
+{n:'Painter on a pen tablet',d:'Painter 7 and Photoshop 7 were the pro art tools of 2002, and both ran on G4s. With an old USB Wacom you get real pressure. The hard part is the driver hunt.',g:'Guessing',e:'1–2 evenings',os:'OS 9 or Tiger',need:['USB Wacom','driver for OS 9 or 10.4'],src:[6],
+ s:scr(`<rect width="200" height="124" fill="#efe7d6"/><path d="M20 100 C50 40, 80 110, 110 50 S170 40, 180 90" stroke="#d0661a" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85"/><path d="M30 30 C70 20, 90 60, 150 26" stroke="#2e7fd1" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="150" cy="96" r="14" fill="#3a9b3a" opacity=".55"/><rect x="0" y="0" width="22" height="124" fill="#ccc"/>${[0,1,2,3,4].map(i=>`<rect x="4" y="${6+i*16}" width="14" height="12" fill="${['#d33a2c','#e0a100','#3a9b3a','#2e7fd1','#8b3fb0'][i]}"/>`).join('')}`,'#efe7d6')},
+{n:'Quartz Composer visuals',d:'Tiger ships with Quartz Composer, a patch-cable tool for live visuals that VJs and Mac demo-makers used. Feed it the Sonos audio and it becomes art on the TV desk.',g:'Guessing',e:'a weekend',os:'Tiger',need:['Developer Tools','GPU limits on 700/800 MHz'],src:[7,8],
+ s:scr(`<rect width="200" height="124" fill="#1b1b2a"/>${[['Audio In',12,20,'#3a9b3a'],['LFO',12,70,'#e0a100'],['Particles',80,40,'#2e7fd1'],['Billboard',140,80,'#8b3fb0']].map(([t,x,y,c])=>`<rect x="${x}" y="${y}" width="52" height="24" rx="3" fill="#2b2b40" stroke="${c}"/>${T(x+5,y+14,t,'#eee',7.5)}`).join('')}<path d="M64 32 C74 32, 72 52, 80 52" stroke="#3fe0ff" fill="none"/><path d="M64 82 C74 82, 72 58, 80 58" stroke="#3fe0ff" fill="none"/><path d="M132 52 C140 52, 132 92, 140 92" stroke="#3fe0ff" fill="none"/>`,'#1b1b2a')},
+{n:'CCD digicam darkroom',d:'Old 2000s digicams are back in fashion for their colours. Shoot on one, import into iPhoto on the G4, and print or slideshow from the machine of the same year.',g:'Likely',e:'1 evening',os:'Tiger',need:['2000s digicam','card reader'],src:[9],
+ s:scr(`<rect width="200" height="124" fill="#e9e9e9"/><rect width="40" height="124" fill="#d4d8e0"/>${T(4,14,'Library','#333',7)}${T(4,26,'Rolls','#333',7)}${Array.from({length:6},(_,i)=>`<rect x="${48+(i%3)*50}" y="${12+Math.floor(i/3)*54}" width="44" height="44" fill="${['#e8a05a','#5a8ec8','#b86a8a','#6aa86a','#d8c04a','#7a6ac8'][i]}" stroke="#fff" stroke-width="2"/>`).join('')}`,'#e9e9e9')},
+{n:'The period-correct time capsule',d:'One owner restored a G4 with an SSD, iLife \'09, Adobe CS3 and Xcode 3, even syncing a newer iPhone. A whole 2009 creative studio, frozen. That build needs Leopard, so a faster unit.',g:'Certain',e:'2–3 evenings',os:'Leopard',need:['SSD','1 GHz+'],src:[10],
+ s:scr(`<rect width="200" height="124" fill="#3a6db5"/><rect width="200" height="9" fill="#eee"/><rect x="20" y="102" width="160" height="18" rx="4" fill="#fff" opacity=".35"/>${['#e8771e','#3a9b3a','#d33a2c','#2e7fd1','#8b3fb0','#e0a100','#ccc'].map((c,i)=>`<rect x="${28+i*21}" y="104" width="15" height="14" rx="3" fill="${c}"/>`).join('')}`)},
+{n:'The sculpture on a plinth',d:'The iMac G4 sits in MoMA\'s design collection. Even off, it is the room\'s object. On, it can loop your photos like a gallery frame between jobs.',g:'Certain',e:'0 evenings',os:'any',need:['nothing'],src:[11],
+ s:scene(`<rect x="70" y="160" width="160" height="40" fill="#fff" stroke="#bbb"/><rect x="0" y="0" width="300" height="160" fill="#f4f1ea"/><g transform="translate(150 98) scale(.55) translate(-150 -100)">${dome()}${arm()}${head(40,6,220,146,'','#d9cdb7')}</g><rect x="236" y="120" width="44" height="24" fill="#fff" stroke="#999"/>${T(240,130,'iMac G4','#222',7)}${T(240,139,'MoMA 113.2003','#777',5.5)}`)},
+];
+/* art: guts out */
+const AG=[
+{n:'iLamp, a real lamp',d:'All the electronics out, the back of the screen cut into a flower, a ceiling light on the arm and a switch in the base. It finally became the lamp everyone called it.',g:'Certain',e:'a weekend',os:'none',need:['kills the G4'],src:[12],
+ s:scene(`<radialGradient id="gl"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient><ellipse cx="150" cy="150" rx="120" ry="40" fill="url(#gl)"/>${dome()}${arm()}<g transform="rotate(-12 160 70)"><rect x="80" y="20" width="160" height="104" rx="6" fill="#f6f6f6" stroke="#c8c8c8"/><circle cx="160" cy="72" r="34" fill="#ffe98a"/>${Array.from({length:8},(_,i)=>{const a=i*45*Math.PI/180;return `<circle cx="${160+40*Math.cos(a)}" cy="${72+40*Math.sin(a)}" r="10" fill="#ffe98a"/>`}).join('')}</g>`,'#2a2a35')},
+{n:'M1 heart transplant',d:'A Mac mini M1 board inside the base, the screen converted to DVI, and the original power button and optical drive still working.',g:'Certain',e:'weeks',os:'macOS',need:['kills the G4','Mac mini M1'],src:[13],
+ s:scene(`${arm()}<path d="M92 196 A58 30 0 0 1 208 196 Z" fill="#f6f6f6" stroke="#bbb"/><rect x="120" y="176" width="60" height="18" rx="2" fill="#2f8a2f"/><rect x="140" y="180" width="18" height="10" fill="#222"/>${T(150,172,'M1','#2f8a2f',11,'text-anchor="middle" font-weight="700"')}${head(40,6,220,146,`<rect x="60" y="20" width="180" height="8" fill="#ddd"/><rect x="70" y="40" width="70" height="40" rx="6" fill="#c84d4d"/><rect x="150" y="40" width="70" height="40" rx="6" fill="#4d8cc8"/>`,'#4a6fa5')}`)},
+{n:'M4 inside, with a DockLite board',d:'Action Retro de-cased a Mac mini M4 into the base, used Juicy Crumb\'s DockLite board to drive the panel, and swapped in a quiet Noctua fan.',g:'Certain',e:'weekend',os:'macOS',need:['kills the G4','Mac mini M4','DockLite'],src:[14],
+ s:scene(`${arm()}<path d="M92 196 A58 30 0 0 1 208 196 Z" fill="#f6f6f6" stroke="#bbb"/><rect x="124" y="174" width="52" height="20" rx="3" fill="#888"/><circle cx="150" cy="184" r="8" fill="#5b3b2a"/>${T(150,166,'M4 + fan','#555',10,'text-anchor="middle"')}${head(40,6,220,146,`<rect x="60" y="20" width="180" height="8" fill="#ddd"/>`,'#1a3d6e')}`)},
+{n:'iMac G4(K): a 4K screen',d:'A 17 inch shell with a 3840 × 2400 panel from a Dell XPS 17, an M4 Mac mini, a machined neck flange for USB-C, and rewired Pro Speakers.',g:'Certain',e:'weeks',os:'macOS',need:['kills the G4','4K panel','machining'],src:[15],
+ s:scene(`${dome()}${arm()}${head(30,6,240,150,`<defs><linearGradient id="k4" x1="0" x2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#6a5af9"/></linearGradient></defs><rect x="41" y="14" width="218" height="127" fill="url(#k4)"/>${T(150,90,'4K','#fff',40,'text-anchor="middle" font-weight="700"')}`,'#000')}`)},
+{n:'Just the screen, as HDMI',d:'Strip the 15 inch, wire the panel to an HDMI board, and use the floating screen for a laptop or a Pi. The forum guide is for your exact size.',g:'Likely',e:'1–2 weekends',os:'none',need:['kills the G4','HDMI board','soldering'],src:[16],
+ s:scene(`${dome(120)}${arm(120)}${head(20,6,200,140,`${T(120,82,'HDMI 1','#fff',14,'text-anchor="middle"')}`,'#222')}<rect x="226" y="150" width="64" height="38" rx="3" fill="#555"/><rect x="220" y="186" width="76" height="6" rx="2" fill="#777"/><path d="M178 190 C200 196, 210 180, 226 170" stroke="#111" stroke-width="3" fill="none"/>`)},
+{n:'Half-size replica',d:'No G4 harmed: a 3D-printed iMac G4 at half size, an Intel NUC inside, and the 7.9 inch screen from an iPad. The cheapest way to get the look twice.',g:'Certain',e:'weeks',os:'macOS',need:['3D printer','NUC'],src:[17],
+ s:scene(`<g transform="translate(-40 0)">${dome()}${arm()}${head(40,6,220,146,'','#2a4f8f')}</g><g transform="translate(232 98) scale(.5) translate(-150 -100)">${dome()}${arm()}${head(40,6,220,146,'','#3a9b3a')}</g>${T(232,196,'½','#555',14,'text-anchor="middle" font-weight="700"')}`)},
+];
+const card=t=>`<article class="card" data-os="${t.os}">${t.s}<div class="cb"><b class="t">${t.n}</b><p>${t.d}</p><div class="chips"><span class="chip os">${t.os}</span>${t.need.map(n=>`<span class="chip ${/kills/.test(n)?'kill':/^Claude/.test(n)?'cl':/Qwen/.test(n)?'qw':''}">${n}</span>`).join('')}</div><div class="src">${({Certain:'Done before',Likely:'Should work',Guessing:'Unverified'})[t.g]} · ${t.e}${t.src?` · ${sref(...t.src)}`:''}</div></div></article>`;
+$('zone0').innerHTML=Z0.map(card).join('');
+$('artKeep').innerHTML=AK.map(card).join('');
+$('artGut').innerHTML=AG.map(card).join('');
+$('zoneTiles').innerHTML=Z.map(z=>`<div class="zonehead" style="--zc:${z.col}"><i></i><h3>${z.h}</h3></div><p class="zonep">${z.p}</p><div class="cards">${z.t.map(card).join('')}</div>`).join('');
+$('flowBox').innerHTML=flow6;
+const costRows=[['iMac G4 15 inch, bought','2 000 kr','Certain'],['SSD + IDE adapter','200–400 kr','Guessing'],['RAM to the maximum','100–300 kr','Guessing'],['Clock battery, paste','about 100 kr','Guessing'],['USB keyboard + mouse','0–200 kr','Likely'],['Ethernet cable','0–50 kr',''],['Power, 12 h a day','30–55 kr a month','Guessing']];
+$('costBody').innerHTML=costRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}${r[2]?`${r[2]==='Guessing'?'<small>estimate</small>':''}`:''}</td></tr>`).join('');
+$('srcList').innerHTML=SRC.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join('');
+{const b=$('copyQ');if(b)b.addEventListener('click',async()=>{const t='Hi! A few questions about the iMac G4:\n'+[...document.querySelectorAll('#qlist li')].map((l,i)=>(i+1)+'. '+l.textContent).join('\n')+'\nThanks!';try{await navigator.clipboard.writeText(t);$('copyMsg').textContent='Copied.'}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');$('copyMsg').textContent='Copied.'}catch(_){$('copyMsg').textContent='Copy failed. Select the text by hand.'}a.remove()}})}
+const PH=[
+{n:1,c:'#3a9b3a',t:'Pickup and first boot',w:'Today',k:'Pickup',cost:'0 kr',items:['Seven checks before you pay. USB keyboard and mouse with you.','Photograph About This Mac and Startup Disk.','At home: plug in Ethernet, let it run 2 hours, listen to fan and disk.'],done:'It reaches the desktop twice from cold, and we know the speed. That picks the branch: 700/800 MHz 2002 = OS 9 branch, 1 GHz = Leopard branch.'},
+{n:2,c:'#3a9b3a',t:'Restore and make it quiet',w:'Week 1',k:'Restore',cost:'300–800 kr',items:['Copy the old disk first: it may hold the previous owner\'s software.','SSD on an IDE adapter, RAM to the maximum, new clock battery, fan clean and new paste.','Two partitions. OS 9 branch: Mac OS 9.2.2 + Tiger. Leopard branch: Tiger + Leopard.'],done:'It starts in under a minute, the base is near silent, and Option at the chime shows both systems.'},
+{n:3,c:'#e0a100',t:'The time machine',w:'Weekends',k:'Time',cost:'0–200 kr',items:['Games and the 90s CD-ROM shelf from Macintosh Garden.','A writing desk with no browser.','A HyperCard stack of your own.'],done:'Three programs from three decades open on the same machine.'},
+{n:4,c:'#e8771e',t:'The living-room display: HomeView G4',w:'Week 2–3',k:'Display',cost:'0 kr',items:['HomeView host ported to the Windows gaming PC: Python and headless Chrome draw each 1024 × 768 screen.','One Ethernet cable from the gaming PC to the iMac. The Java viewer on Tiger starts at login.','Screens: clock, weather, calendar, now playing from Sonos. Voice is parked. <a href="#homeview">Details ▼</a>'],done:'You read the bus time and the power price from the sofa without touching anything.'},
+{n:5,c:'#d33a2c',t:'The creative studio',w:'Any time',k:'Studio',cost:'0–1 500 kr used',items:['Music: GarageBand or the OS 9 classics, a FireWire audio box, a MIDI keyboard.','Chiptune in PlayerPRO. Painter with a used USB Wacom.','Shoot on an old CCD digicam, develop in iPhoto on the G4.'],done:'One finished thing made on it: a track, a drawing or a photo set.'},
+{n:6,c:'#8b3fb0',t:'It talks back (parked)',w:'Later',k:'AI',cost:'about 25 kr a month',items:['A small chat app that talks to Qwen through Hermes on the gaming PC.','The 07:40 voice line, and the Claude morning brief run from the gaming PC.','Chat from 2003: discord-lite runs on Tiger. On Leopard also Sage (AI front end) and Tusk (Mastodon).'],done:'You ask it "what is the weather tomorrow?" and it answers out loud.'},
+{n:7,c:'#2e7fd1',t:'Over the wall',w:'If you get bored',k:'Wall',cost:'0–300 kr',items:['AirPlay receiver for Spotify from the iPhone (Leopard branch only, alpha software).','A Linux side quest on a second disk.','Your own Cocoa app, compiled on the G4.'],done:'Something runs on it that its makers never planned.'},
+{n:8,c:'#6b6d78',t:'A new screen: HDMI',w:'Optional, last',k:'HDMI',cost:'see below',items:['Juicy Crumb DockLite G4: not for the 15 inch. Three routes below.','Every route takes the G4 out of the dome it is in.'],done:'The gaming PC or the Lenovo shows on a floating 2002 screen.'},
+];
+$('phases').innerHTML=PH.map(p=>`<article class="ph8" style="--pc:${p.c}"><div class="top"><span class="num">P${p.n}</span><b class="t">${p.t}</b><span class="when">${p.w} · ${p.cost}</span></div><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="done"><b>Done when:</b> ${p.done}${p.n===8?' <a href="#p8">Routes ▼</a>':''}</div></article>`).join('');
+$('ladder').innerHTML=`<svg viewBox="0 0 400 230" role="img" aria-label="Roadmap stairs: phases 1 to 7 keep the G4, phase 8 takes the board out">${PH.map((p,i)=>{const x=8+i*48,h=40+i*20,y=200-h;return `<rect x="${x}" y="${y}" width="44" height="${h}" rx="3" fill="${p.c}"/><text x="${x+22}" y="${y+24}" font-size="20" fill="#fff" text-anchor="middle" class="tt">${p.n}</text><text x="${x+22}" y="${y-6}" font-size="11" fill="#15161c" text-anchor="middle" font-weight="600">${p.k}</text>`}).join('')}<line x1="346" y1="10" x2="346" y2="214" stroke="#c0352a" stroke-width="2" stroke-dasharray="4 3"/><text x="8" y="222" font-size="11" fill="#2f8a2f" font-weight="600">stays a G4 ◄</text><text x="392" y="222" font-size="11" fill="#c0352a" text-anchor="end" font-weight="600">► board out</text></svg>`;
+
+/* ---------- v3: illustrations ---------- */
+const imacSVG=(o={})=>{const sc=o.screen||'#2a4f8f';return `<path d="M150 186 Q170 150 162 104" stroke="#c4c4c4" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M84 232 A66 40 0 0 1 216 232 Z" fill="#f7f7f7" stroke="#bbb"/><ellipse cx="150" cy="232" rx="66" ry="4" fill="#e3e3e3"/><rect x="${o.x||46}" y="6" width="${o.w||208}" height="${o.h||150}" rx="6" fill="#f6f6f6" stroke="#c8c8c8"/><rect x="${(o.x||46)+9}" y="14" width="${(o.w||208)-18}" height="${(o.h||150)-24}" fill="${sc}"/>${o.inner||''}`};
+const anat=`<svg viewBox="0 0 400 250" role="img" aria-label="Anatomy of the iMac G4: 15 inch LCD screen, steel arm with a spring, white dome holding the processor, drive and power supply">
+<g transform="translate(0 6)">${imacSVG({inner:`<rect x="55" y="14" width="190" height="8" fill="#ddd"/><rect x="70" y="40" width="70" height="46" rx="5" fill="#fff" opacity=".85"/><rect x="150" y="40" width="80" height="46" rx="5" fill="#ffe14d" opacity=".9"/><text x="80" y="70" font-size="18" fill="#2a4f8f" font-weight="700">-4°</text><text x="158" y="68" font-size="11" fill="#222">Bus 31 · 6 min</text>`})}</g>
+<g font-size="12.5" font-weight="600" fill="#15161c">
+<path d="M246 40 H288" stroke="#1f63d6" stroke-width="1.5"/><circle cx="246" cy="40" r="3" fill="#1f63d6"/><text x="292" y="36">15 inch LCD</text><text x="292" y="51" font-weight="400" fill="#4b4d5a">1024 × 768</text>
+<path d="M166 150 H288" stroke="#1f63d6" stroke-width="1.5"/><circle cx="166" cy="150" r="3" fill="#1f63d6"/><text x="292" y="146">Steel arm</text><text x="292" y="161" font-weight="400" fill="#4b4d5a">moves with a finger</text>
+<path d="M190 224 H288" stroke="#1f63d6" stroke-width="1.5"/><circle cx="190" cy="224" r="3" fill="#1f63d6"/><text x="292" y="220">Dome</text><text x="292" y="235" font-weight="400" fill="#4b4d5a">CPU, drive, power</text>
+</g></svg>`;
+$('anatomy').innerHTML=anat;
+const J=[['history','History','Why it is iconic','#e0a100'],['vision','The vision','Where it will live','#e8771e'],['unit','The unit','Photos and checks','#3a9b3a'],['speed','Speed switch','Pick a speed, see what unlocks','#2e7fd1'],['road','Roadmap','Eight phases','#8b3fb0'],['time','Time machine','1984 to 2006 in one dome','#d33a2c'],['community','Community','14 builds, 7 hangouts','#3a9b3a'],['zones','Smart display','Widgets, voice, AI','#2e7fd1'],['value','Value','Is it a good investment?','#2f8a2f']];
+$('jump').innerHTML=J.map(([id,t,d,c])=>`<a href="#${id}" style="--jc:${c}"><i></i><b>${t}</b><span>${d}</span></a>`).join('');
+/* history */
+$('why').innerHTML=[['Flat for everyone','It moved Apple from the box monitor to LCD for normal buyers. Jobs: "The CRT display is now officially dead."'],['A face that moves','The screen floats and follows you with one finger. Reviewers called it a lamp, a sunflower, Luxo Jr.'],['Design as art','It won a gold IDEA award in 2002 and sits in MoMA\'s collection.']].map(([h,p],i)=>`<div class="whyc"><span>${i+1}</span><b>${h}</b><p>${p}</p></div>`).join('');
+const mini=(w,c)=>`<svg viewBox="0 0 60 46" aria-hidden="true"><path d="M30 38 Q34 30 32 20" stroke="#bbb" stroke-width="2.5" fill="none"/><path d="M16 46 A14 9 0 0 1 44 46 Z" fill="#f4f4f4" stroke="#bbb"/><rect x="${30-w/2}" y="2" width="${w}" height="20" rx="2" fill="#f6f6f6" stroke="#bbb"/><rect x="${32-w/2}" y="4" width="${w-4}" height="15" fill="${c}"/></svg>`;
+const TL=[
+['1998','The first iMac','The candy-coloured CRT iMac G3 saves Apple. The G4 has to follow it.',`<svg viewBox="0 0 60 46" aria-hidden="true"><path d="M10 6 Q30 0 50 6 L54 38 Q30 46 6 38 Z" fill="#4fb3c8" opacity=".85"/><rect x="16" y="10" width="28" height="20" rx="2" fill="#123"/></svg>`],
+['7 Jan 2002','Unveiled at Macworld','Steve Jobs shows a 15 inch flat screen on a chrome arm.',mini(30,'#2a4f8f')],
+['14 Jan 2002','On the cover of Time','"Flat-Out Cool!" Time\'s story calls it the most fabulous desktop machine.',`<svg viewBox="0 0 60 46" aria-hidden="true"><rect x="16" y="2" width="30" height="42" fill="#fff" stroke="#c0352a" stroke-width="3"/><text x="31" y="14" font-size="9" text-anchor="middle" fill="#c0352a" font-weight="700">TIME</text>${''}<circle cx="31" cy="30" r="7" fill="#ddd"/></svg>`],
+['Jan 2002','Three versions, $1,299 to $1,799','700 MHz with CD-RW, 700 MHz with Combo drive, 800 MHz with SuperDrive. 150,000 pre-orders in the first month.',mini(30,'#3a9b3a')],
+['13 Aug 2002','17 inch widescreen','1440 × 900. The 15 inch stays 4:3.',mini(40,'#e0a100')],
+['2002','Best-seller','1.3 million sold in the year, Apple\'s top product.',`<svg viewBox="0 0 60 46" aria-hidden="true"><rect x="8" y="30" width="10" height="14" fill="#bbb"/><rect x="24" y="20" width="10" height="24" fill="#bbb"/><rect x="40" y="4" width="12" height="40" fill="#1f63d6"/></svg>`],
+['Sep 2003','USB 2.0 and faster chips','The 1 GHz and 1.25 GHz models arrive.',mini(36,'#e8771e')],
+['18 Nov 2003','20 inch model','The biggest floating screen.',mini(46,'#d33a2c')],
+['31 Aug 2004','Retired','The iMac G5 replaces it: the computer hides behind the screen from now on.',`<svg viewBox="0 0 60 46" aria-hidden="true"><rect x="10" y="4" width="40" height="30" rx="2" fill="#f6f6f6" stroke="#bbb"/><rect x="13" y="7" width="34" height="22" fill="#8b3fb0"/><path d="M26 34 L22 44 H38 L34 34" fill="#ddd"/></svg>`],
+['2020s','Second life','Lamps, M1 and M4 transplants, OS 9 time machines. See Community.',mini(30,'#8b3fb0')],
+];
+$('timeline').innerHTML=TL.map(([d,t,p,s])=>`<li><div class="tli">${s}</div><div><span class="tld">${d}</span><b>${t}</b><p>${p}</p></div></li>`).join('');
+const FF=[
+{n:'Inspired by a sunflower',d:'The usual story: Jony Ive visited Steve Jobs at home, and Jobs pointed at the sunflowers in his garden. A screen that turns to the light like a flower head.',src:'Wikipedia',u:'https://en.wikipedia.org/wiki/IMac_G4',
+ s:scene(`<rect x="0" y="0" width="300" height="200" fill="#eaf3ff"/><g transform="translate(70 0)"><path d="M0 200 Q6 130 0 80" stroke="#3a9b3a" stroke-width="6" fill="none"/>${Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;return `<ellipse cx="${30*Math.cos(a)}" cy="${60+30*Math.sin(a)}" rx="14" ry="7" transform="rotate(${i*30} ${30*Math.cos(a)} ${60+30*Math.sin(a)})" fill="#e0a100"/>`}).join('')}<circle cx="0" cy="60" r="20" fill="#6b4226"/><path d="M0 150 Q-20 140 -30 150 Q-14 160 0 150" fill="#3a9b3a"/></g><text x="150" y="104" font-size="26" fill="#4b4d5a" text-anchor="middle">→</text><g transform="translate(170 40) scale(.5)">${imacSVG({})}</g>`,'#eaf3ff')},
+{n:'Moves with one finger',d:'A spring inside the stainless steel arm balances the screen. It tilts 35°, swivels 180° and rises or drops 18 cm, and stays where you leave it.',src:'Wikipedia',u:'https://en.wikipedia.org/wiki/IMac_G4',
+ s:scene(`<g transform="translate(70 10) scale(.62)">${imacSVG({})}</g><path d="M80 40 A90 90 0 0 1 230 40" stroke="#1f63d6" stroke-width="3" fill="none" stroke-dasharray="6 4"/><text x="150" y="22" font-size="13" fill="#1f63d6" text-anchor="middle" font-weight="700">swivel 180°</text><path d="M250 60 V140" stroke="#d33a2c" stroke-width="3"/><path d="M244 66 L250 56 L256 66 M244 134 L250 144 L256 134" stroke="#d33a2c" stroke-width="3" fill="none"/><text x="262" y="104" font-size="13" fill="#d33a2c" font-weight="700">18 cm</text>`)},
+{n:'"The CRT is officially dead"',d:'Jobs at the launch: "The new iMac ushers in the age of flat-screen computing for everyone."',src:'Apple press release, 7 Jan 2002',u:'https://www.apple.com/newsroom/2002/01/07Apple-Unveils-the-New-iMac/',
+ s:scene(`<rect x="40" y="50" width="90" height="80" rx="10" fill="#d8d2bf" stroke="#999"/><rect x="52" y="60" width="66" height="50" rx="6" fill="#333"/><path d="M40 40 L130 140 M130 40 L40 140" stroke="#d33a2c" stroke-width="7"/><g transform="translate(160 30) scale(.48)">${imacSVG({screen:'#3a9b3a'})}</g>`)},
+{n:'A Pixar director made the first ad',d:'John Lasseter of Pixar directed the first commercial, and everyone compared it to the Luxo Jr. lamp. Apple said Luxo was not the inspiration.',src:'Wikipedia',u:'https://en.wikipedia.org/wiki/IMac_G4',
+ s:scene(`<rect width="300" height="200" fill="#1b1b2a"/><circle cx="150" cy="100" r="80" fill="#ffe98a" opacity=".12"/><g transform="translate(60 30) scale(.55)"><path d="M60 230 L120 120 L60 60" stroke="#ccc" stroke-width="10" fill="none"/><path d="M20 30 L100 30 L80 80 L40 80 Z" fill="#ddd" transform="rotate(-30 60 55)"/><ellipse cx="60" cy="232" rx="50" ry="10" fill="#ccc"/></g><g transform="translate(150 40) scale(.5)">${imacSVG({})}</g><text x="16" y="190" font-size="12" fill="#ffe14d" class="tt">ACTION!</text>`,'#1b1b2a')},
+{n:'A whole computer in a half-ball',d:'The 27 cm dome holds the G4 chip, the power supply and the optical drive. A fan pulls air in at the bottom and out through the top.',src:'Wikipedia',u:'https://en.wikipedia.org/wiki/IMac_G4',
+ s:scene(`<path d="M50 180 A100 70 0 0 1 250 180 Z" fill="#f7f7f7" stroke="#bbb" stroke-width="2"/><rect x="80" y="150" width="60" height="18" rx="2" fill="#2f8a2f"/><text x="110" y="163" font-size="10" fill="#fff" text-anchor="middle">G4</text><rect x="150" y="140" width="70" height="12" rx="2" fill="#888"/><text x="185" y="136" font-size="10" fill="#4b4d5a" text-anchor="middle">drive</text><rect x="110" y="126" width="34" height="18" rx="2" fill="#c0352a"/><text x="127" y="122" font-size="10" fill="#4b4d5a" text-anchor="middle">PSU</text>${[0,1,2].map(i=>`<path d="M${130+i*20} 195 V185" stroke="#1f63d6" stroke-width="2"/><path d="M${130+i*20} 112 V100" stroke="#d33a2c" stroke-width="2"/>`).join('')}<text x="150" y="92" font-size="11" fill="#d33a2c" text-anchor="middle">warm air out</text>`)},
+{n:'It almost had two arms',d:'An earlier design used a second arm. Apple dropped it before launch, which is why the single neck looks so clean.',src:'Wikipedia',u:'https://en.wikipedia.org/wiki/IMac_G4',
+ s:scene(`<g transform="translate(20 20) scale(.6)">${imacSVG({})}<path d="M130 186 Q110 150 128 104" stroke="#d33a2c" stroke-width="8" fill="none" stroke-dasharray="8 6"/></g><text x="105" y="190" font-size="12" fill="#d33a2c" text-anchor="middle">prototype</text><g transform="translate(160 20) scale(.6)">${imacSVG({})}</g><text x="250" y="190" font-size="12" fill="#2f8a2f" text-anchor="middle">launch</text>`)},
+];
+$('facts').innerHTML=FF.map(f=>`<article class="card">${f.s}<div class="cb"><b class="t">${f.n}</b><p>${f.d}</p><div class="src"><a href="${f.u}" target="_blank" rel="noopener">${f.src}</a></div></div></article>`).join('');
+/* first-boot checklist */
+const CKG=[
+['A','Before you press power',[
+ {t:'Plug everything in',h:'USB keyboard and mouse into the ports on the back of the dome. Power cable into the round socket.',tip:'PC keyboard: Alt = Option, Windows key = Command.',ok:'Nothing on screen yet.'},
+ {t:'Press the power button',h:'Round button on the back of the dome, next to the ports. Start a stopwatch.',ok:'A chime, then a grey screen with the Apple logo and a spinning wheel.',bad:'No chime, no light, or a black screen.',stop:1},
+]],
+['B','Does it reach the desktop?',[
+ {t:'Time it',h:'Stop the clock when the menu bar and the Dock appear.',ok:'Under 3 minutes.',bad:'Stuck over 5 minutes, or a flashing folder with a "?".',stop:1},
+ {t:'Get past a login window',h:'If a login window appears, ask the owner to log in.',ok:'You see the desktop.',bad:'No password means you can\'t check the rest.',stop:1},
+]],
+['C','What is inside',[
+ {t:'Read About This Mac',p:['Apple logo (top-left)','About This Mac'],h:'Read Version, Processor and Memory. Take a photo.',ok:'700 MHz, 800 MHz or 1 GHz PowerPC G4. Version 10.2, 10.3 or 10.4.',bad:'Something else: take a photo and ask.'},
+ {t:'Look for Mac OS 9',p:['Apple logo','System Preferences','Startup Disk'],h:'Look at the disk icons. Don\'t click Restart.',ok:'An icon called Mac OS 9.x means OS 9 is installed.',bad:'No OS 9 icon is fine. We can add it later.'},
+ {t:'Look for a Wi-Fi card',p:['About This Mac','More Info','AirPort Card'],h:'On older systems, look for AirPort in the left-hand list.',ok:'Card details appear: it has Wi-Fi hardware.',bad:'"No information found": no card. Plan on Ethernet.'},
+ {t:'Note the model and serial',p:['About This Mac','More Info','Hardware'],h:'Take a photo of Machine Model and Serial Number.',ok:'A code like PowerMac4,2.'},
+]],
+['D','Screen and arm',[
+ {t:'White screen test',p:['Finder','Applications','TextEdit'],h:'Click the green button at the top-left of the window so it fills the screen. Look from 30 cm.',ok:'Even white. No coloured dots, lines or dark corners.',bad:'Vertical or horizontal lines.',stop:1},
+ {t:'Dark screen test',p:['System Preferences','Desktop','Solid Colors'],h:'Pick the darkest colour.',ok:'No bright dots stuck on.',bad:'One or two stuck dots: live with it, or ask for a bit off.'},
+ {t:'Arm test',h:'Hold the screen by its edges. Move it to the top, tilt it, swivel it. Leave it at the top for one minute.',ok:'Moves smoothly and stays exactly where you left it.',bad:'It sinks or droops.',stop:1},
+]],
+['E','Sound, drive and noise',[
+ {t:'Sound',p:['System Preferences','Sound','Sound Effects'],h:'Click any alert sound.',ok:'You hear it from the base.',bad:'Silence: check the volume key. Not a deal-breaker.'},
+ {t:'Optical drive',h:'Press Eject. On a PC keyboard, hold F12 for a second.',ok:'The tray slides out of the front of the dome.',bad:'Nothing: the drive is dead. Minor.'},
+ {t:'Listen for 5 minutes',h:'Open a few programs, like iTunes and iPhoto. Put your ear near the base.',ok:'A soft hum. The fan speeds up a little.',bad:'Clicking or grinding means a dying disk: plan an SSD.'},
+]],
+['F','The OS 9 question',[
+ {t:'Restart and hold Option',p:['Apple logo','Restart'],h:'Right after the chime, hold Option (Alt) until disk icons appear.',ok:'A Mac OS 9 disk appears: this unit boots OS 9.',bad:'Only Mac OS X: click it, then the arrow, to start normally.'},
+ {t:'Shut down and carry it home',p:['Apple logo','Shut Down'],h:'Wait for the fan to stop. Carry it by the dome with both hands, never by the screen or the arm.',ok:'All green? Pay and take it home.'},
+]],
+];
+const CK=CKG.flatMap(g=>g[2]);
+const ckKey='imacg4-checks3';let ckS=[];try{ckS=JSON.parse(localStorage.getItem(ckKey)||'[]')}catch(e){}
+let ci=0;
+$('checks').innerHTML=`<li class="ckleg"><span class="lg do">▶ Do</span><span class="lg ok">✓ You should see</span><span class="lg bad">✕ If not</span><span class="lg stop">STOP = talk before you pay</span></li>`+CKG.map(([L,g,items])=>`<li class="ckg"><span>${L}</span>${g}</li>`+items.map(c=>{const i=ci++;return `<li class="ckc${c.stop?' isstop':''}"><label><input type="checkbox" data-i="${i}" ${ckS[i]?'checked':''}><span class="ckb"><span class="ckt"><i>${i+1}</i>${c.t}${c.stop?'<em class="stopb">STOP if not</em>':''}</span>${c.p?`<span class="path">${c.p.map(x=>`<kbd>${x}</kbd>`).join('<b>›</b>')}</span>`:''}<span class="row do"><u>▶</u><span>${c.h}${c.tip?`<small>${c.tip}</small>`:''}</span></span>${c.ok?`<span class="row ok"><u>✓</u>${c.ok}</span>`:''}${c.bad?`<span class="row bad"><u>✕</u>${c.bad}</span>`:''}</span></label></li>`}).join('')).join('')+`<li class="ckbar"><span id="ckc"></span></li>`;
+const ckUp=()=>{const n=[...document.querySelectorAll('#checks input')].filter(x=>x.checked).length;$('ckc').textContent=`${n} of ${CK.length} done`+(n===CK.length?' · it passed!':'')};
+document.querySelectorAll('#checks input').forEach(x=>x.addEventListener('change',()=>{const a=[...document.querySelectorAll('#checks input')].map(y=>y.checked);try{localStorage.setItem(ckKey,JSON.stringify(a))}catch(e){};ckUp()}));ckUp();
+/* speed art */
+const spArt=s=>`<svg viewBox="0 0 400 120" role="img" aria-label="What the chosen speed unlocks"><g transform="translate(10 4) scale(.45)">${imacSVG({screen:s==='fast'?'#3a6db5':s==='slow'?'#8a8fb5':'#6b6d78'})}</g>${[['OS 9 boot',s!=='fast'],['Tiger',true],['Leopard',s!=='slow'],['AirPlay',s!=='slow']].map(([t,on],i)=>`<g transform="translate(${160+(i%2)*120} ${18+Math.floor(i/2)*50})"><rect width="110" height="36" rx="6" fill="${on?(s==='any'?'#fff1cc':'#dff1df'):'#eee'}" stroke="${on?'#2f8a2f':'#bbb'}"/><text x="55" y="23" font-size="14" text-anchor="middle" fill="${on?'#15161c':'#999'}" font-weight="600">${on?'':'✕ '}${t}${s==='any'&&(t==='OS 9 boot'||t==='Leopard'||t==='AirPlay')?' ?':''}</text></g>`).join('')}</svg>`;
+/* hubs */
+const hubIcon=(c,glyph)=>scene(`<rect width="300" height="200" fill="${c}"/><g fill="#fff" opacity=".95">${glyph}</g>`,c);
+const HUB=[
+{n:'r/VintageApple',d:'The Reddit hub. People post finds, ask "what can I do with it?", and show restorations. Where the time-machine idea came from.',u:'https://www.reddit.com/r/VintageApple/comments/1q8d6eh/been_offered_an_imac_g4_what_can_you_actually_do/',s:hubIcon('#e8771e',`<circle cx="150" cy="110" r="46"/><circle cx="150" cy="56" r="8"/><path d="M150 64 L160 30 L184 36" stroke="#fff" stroke-width="5" fill="none"/><circle cx="132" cy="108" r="7" fill="#e8771e"/><circle cx="168" cy="108" r="7" fill="#e8771e"/><path d="M130 128 Q150 142 170 128" stroke="#e8771e" stroke-width="5" fill="none"/>`)},
+{n:'Macintosh Garden',d:'A huge library of old Mac games and programs that are no longer sold. Most of the time-machine software comes from here.',u:'https://macintoshgarden.org/',s:hubIcon('#3a9b3a',`${[0,1,2,3,4].map(i=>`<rect x="${50+i*44}" y="${60+(i%2)*10}" width="36" height="${80-(i%2)*10}" rx="3"/>`).join('')}<rect x="40" y="148" width="220" height="8"/>`)},
+{n:'MacRumors PowerPC forum',d:'"What have you done with a PowerPC today?" runs to hundreds of pages. The M1 transplant, Sage, Tusk and discord-lite were all shared here.',u:'https://forums.macrumors.com/threads/what-have-you-done-with-a-powerpc-today.2233788/',s:hubIcon('#2e7fd1',`<rect x="60" y="50" width="180" height="70" rx="12"/><path d="M90 120 L80 150 L120 120 Z"/><rect x="80" y="70" width="120" height="8" fill="#2e7fd1"/><rect x="80" y="90" width="90" height="8" fill="#2e7fd1"/>`)},
+{n:'TinkerDifferent',d:'Restorers and modders. Recapping, SSD swaps, period-correct builds like the "Ichigo Daifuku" G4.',u:'https://tinkerdifferent.com/goto/post?id=44707',s:hubIcon('#8b3fb0',`<path d="M100 150 L170 80" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="180" cy="70" r="24"/><circle cx="180" cy="70" r="10" fill="#8b3fb0"/><rect x="190" y="120" width="50" height="30" rx="4"/>`)},
+{n:'Mac OS 9 Lives',d:'Keeps OS 9 alive: installers for machines Apple never allowed, and a music corner for OS 9 audio rigs.',u:'https://macos9lives.com/music',s:hubIcon('#6b6d78',`<rect x="80" y="40" width="140" height="110" rx="8"/><text x="150" y="112" font-size="54" text-anchor="middle" fill="#6b6d78" font-weight="700">9</text>`)},
+{n:'PowerPC app makers',d:'People still write new apps for 20-year-old Macs: discord-lite for Tiger, Sage (AI chat) and Tusk (Mastodon) for Leopard.',u:'https://github.com/dosdude1/discord-lite',s:hubIcon('#d33a2c',`<rect x="70" y="50" width="160" height="100" rx="8"/><rect x="82" y="64" width="60" height="10" rx="5" fill="#d33a2c"/><rect x="158" y="86" width="60" height="10" rx="5" fill="#d33a2c"/><rect x="82" y="108" width="80" height="10" rx="5" fill="#d33a2c"/>`)},
+{n:'Juicy Crumb',d:'A small company that makes new boards for old Macs, like the DockLite that turns a 17 or 20 inch G4 into an HDMI screen.',u:'https://juicycrumb.com/product/docklite-g4/',s:hubIcon('#e0a100',`<rect x="80" y="60" width="140" height="80" rx="6"/>${[0,1,2,3,4,5].map(i=>`<rect x="${92+i*20}" y="74" width="12" height="12" fill="#e0a100"/>`).join('')}<rect x="100" y="104" width="60" height="22" fill="#e0a100"/><rect x="226" y="88" width="20" height="24" rx="3"/>`)},
+];
+$('hubs').innerHTML=HUB.map(h=>`<article class="card"><a class="hubimg" href="${h.u}" target="_blank" rel="noopener" aria-label="${h.n}">${h.s}</a><div class="cb"><b class="t">${h.n}</b><p>${h.d}</p><div class="src"><a href="${h.u}" target="_blank" rel="noopener">Visit ↗</a></div></div></article>`).join('');
+/* the catch */
+const CT=[
+['Most famous mods kill the computer','The lamp, the M1 and M4 transplants and the HDMI conversions all throw the G4 board away. Want a lamp? Buy a dead one.',`<path d="M110 60 L190 140 M190 60 L110 140" stroke="#d33a2c" stroke-width="12" stroke-linecap="round"/>`],
+['It needs helpers for the smart stuff','Weather, bus and AI come through a Lenovo laptop and a gaming PC. Without them it is a clock with a lamp arm.',`<rect x="70" y="70" width="60" height="50" rx="4" fill="#bbb"/><rect x="170" y="70" width="60" height="50" rx="4" fill="#bbb"/><path d="M130 95 H170" stroke="#1f63d6" stroke-width="5" stroke-dasharray="6 4"/>`],
+['No Spotify, ever','No working client is known for it. AirPlay from a phone is the way round, and that needs a 1 GHz unit and alpha software.',`<circle cx="150" cy="100" r="44" fill="#6b6d78"/><path d="M125 88 Q150 78 175 90 M128 104 Q150 96 170 106 M132 118 Q150 112 166 120" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M100 50 L200 150" stroke="#d33a2c" stroke-width="10"/>`],
+['The HDMI board does not fit the 15 inch','Juicy Crumb\'s DockLite G4 is for the 17 and 20 inch only. Phase 8 of the roadmap shows the ways round it.',`<rect x="90" y="60" width="120" height="80" rx="6" fill="#e0a100"/><rect x="130" y="140" width="40" height="20" fill="#e0a100"/><text x="150" y="112" font-size="32" text-anchor="middle" fill="#fff" font-weight="700">15"?</text>`],
+['Old Wi-Fi is a trap','The original AirPort cards and modern WPA2 do not mix well. Plug in an Ethernet cable.',`<path d="M110 90 Q150 50 190 90 M122 106 Q150 80 178 106 M134 122 Q150 108 166 122" stroke="#6b6d78" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="150" cy="136" r="7" fill="#6b6d78"/><path d="M110 60 L190 150" stroke="#d33a2c" stroke-width="8"/>`],
+];
+$('catchCards').innerHTML=CT.map(([t,p,g])=>`<article class="card">${scene(g,'#f3f3f6')}<div class="cb"><b class="t">${t}</b><p>${p}</p></div></article>`).join('');
+/* ---------- v3: interaction ---------- */
+document.querySelectorAll('#artKeep .card').forEach(c=>c.classList.add('grp-keep'));
+document.querySelectorAll('#artGut .card').forEach(c=>c.classList.add('grp-gut'));
+const segs=(sel,fn)=>{const g=document.querySelector(sel);if(!g)return;g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b)}))};
+segs('#artFilter',b=>{const f=b.dataset.f;document.querySelectorAll('#community .grp-keep').forEach(e=>e.hidden=f==='gut');document.querySelectorAll('#community .grp-gut').forEach(e=>e.hidden=f==='keep')});
+segs('#zoneFilter',b=>{const f=b.dataset.f;document.querySelectorAll('#zoneTiles .card').forEach(c=>{const os=c.dataset.os||'';c.hidden=!(f==='all'||os.includes(f)||os==='any')})});
+const setSpeed=s=>{document.body.dataset.speed=s;$('speedArt').innerHTML=spArt(s);document.querySelectorAll('.card[data-os]').forEach(c=>{const os=c.dataset.os;let why='';if(s==='slow'&&/Leopard/.test(os))why='Needs a 1 GHz unit';if(s==='fast'&&os==='OS 9')why='Needs a 700/800 MHz unit';c.classList.toggle('dim',!!why);let b=c.querySelector('.dimb');if(why){if(!b){b=document.createElement('div');b.className='dimb';c.prepend(b)}b.textContent=why}else if(b)b.remove()});try{localStorage.setItem('imacg4-speed',s)}catch(e){}};
+segs('#speed .seg',b=>setSpeed(b.dataset.speed));
+{let s='any';try{s=localStorage.getItem('imacg4-speed')||'any'}catch(e){};document.querySelectorAll('#speed .seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.speed===s));setSpeed(s)}
+/* roadmap as accordions */
+$('phases').innerHTML=PH.map(p=>`<details class="ph8" id="ph${p.n}" style="--pc:${p.c}" ${p.n===1?'open':''}><summary class="top"><span class="num">P${p.n}</span><b class="t">${p.t}</b><span class="when">${p.w} · ${p.cost}</span></summary><ul>${p.items.map(i=>`<li>${i}</li>`).join('')}</ul><div class="done"><b>Done when:</b> ${p.done}${p.n===8?' <a href="#p8">Routes ▼</a>':''}</div></details>`).join('');
+$('ladder').querySelectorAll('rect').forEach((r,i)=>{r.style.cursor='pointer';r.addEventListener('click',()=>{const d=$('ph'+(i+1));d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})})});
+/* progress, active nav, back to top */
+const navA=[...document.querySelectorAll('.menubar a')];
+const onScroll=()=>{const h=document.documentElement;const p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);$('prog').style.width=(p*100).toFixed(1)+'%';$('totop').classList.toggle('show',h.scrollTop>900)};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){navA.forEach(a=>{const on=a.getAttribute('href')==='#'+e.target.id;a.classList.toggle('on',on);if(on){const m=a.parentElement;m.scrollLeft=a.offsetLeft-m.clientWidth/2+a.offsetWidth/2}})}}),{rootMargin:'-45% 0px -50% 0px'});document.querySelectorAll('main > section[id], header#top').forEach(s=>io.observe(s))}
+
+/* HomeView G4 illustration */
+{const fr=(x,y,w,h,inner)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#fff" opacity=".22"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="none" stroke="#fff" stroke-opacity=".5"/>${inner}`;
+const screen=`<defs><linearGradient id="hvbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5b9a"/><stop offset="1" stop-color="#b45f8d"/></linearGradient></defs><rect x="55" y="14" width="190" height="126" fill="url(#hvbg)"/>${fr(62,22,84,62,`<circle cx="104" cy="53" r="24" fill="none" stroke="#fff" stroke-width="2"/><path d="M104 53 V36 M104 53 L116 60" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`)}${fr(152,22,86,62,`<text x="160" y="46" font-size="11" fill="#fff">Oslo</text><text x="160" y="72" font-size="22" fill="#fff" font-weight="700">-4°</text><circle cx="222" cy="40" r="8" fill="#ffe14d"/>`)}${fr(62,90,176,42,`<rect x="70" y="97" width="28" height="28" rx="4" fill="#d33a2c"/><text x="106" y="109" font-size="10" fill="#fff" font-weight="700">Now playing</text><text x="106" y="123" font-size="9" fill="#fff" opacity=".85">Sonos · living room</text>`)}`;
+$('hvArt').innerHTML=`<svg viewBox="0 0 360 450" role="img" aria-label="HomeView G4: a host PC, here the Windows gaming PC, draws each screen and sends it over one Ethernet cable to the iMac G4, which shows it and sends back taps. Voice is parked."><rect width="360" height="450" fill="#eef0f5"/>
+<g transform="translate(30 6)">${imacSVG({inner:screen})}</g>
+<text x="180" y="262" font-size="14" fill="#15161c" text-anchor="middle" font-weight="700">iMac G4 on Tiger</text><text x="180" y="279" font-size="12.5" fill="#4b4d5a" text-anchor="middle">a Java viewer shows the frames</text>
+<path d="M150 290 V340" stroke="#1f63d6" stroke-width="4" marker-end="url(#hvA)"/><path d="M210 340 V290" stroke="#2f8a2f" stroke-width="4" stroke-dasharray="7 4" marker-end="url(#hvB)"/>
+<defs><marker id="hvA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f63d6"/></marker><marker id="hvB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f8a2f"/></marker></defs>
+<text x="142" y="320" font-size="12.5" fill="#1f63d6" text-anchor="end" font-weight="700">taps</text><text x="218" y="320" font-size="12.5" fill="#2f8a2f" font-weight="700">screens</text>
+<text x="180" y="356" font-size="12" fill="#4b4d5a" text-anchor="middle">one Ethernet cable, no router</text>
+<rect x="80" y="366" width="200" height="62" rx="8" fill="#2a2c36"/><text x="180" y="392" font-size="15" fill="#fff" text-anchor="middle" font-weight="700">Host PC · here: gaming PC</text><text x="180" y="412" font-size="12" fill="#cfd1e0" text-anchor="middle">draws every screen · voice parked</text><text x="180" y="444" font-size="11" fill="#4b4d5a" text-anchor="middle">The original build needs a Mac with macOS 13+.</text></svg>`;}
+
+/* value chart */
+{const D=[
+['Catawiki 2025','working, no box',630,630,'#c0352a'],
+['FINN today','asking, working',1000,2000,'#e0a100'],
+['This unit','paid Dec 2026',2000,2000,'#1f63d6'],
+['RR Auction 2024','boxed, complete',3500,3500,'#2f8a2f'],
+['Estimate','resale in 5–10 yrs',1500,3000,'#8b3fb0'],
+];
+const X=v=>130+v/4000*240;
+let g=`<svg viewBox="0 0 400 300" role="img" aria-label="Price chart in kroner: Catawiki 630, FINN asking 1000 to 2000, this unit 2000, RR Auction boxed 3500, resale estimate 1500 to 3000; launch price in 2002 was 13000 to 19000">`;
+[0,1000,2000,3000,4000].forEach(v=>{g+=`<line x1="${X(v)}" y1="20" x2="${X(v)}" y2="232" stroke="#e1e2e8"/><text x="${X(v)}" y="248" font-size="11" fill="#4b4d5a" text-anchor="middle">${v?v/1000+'k':'0'}</text>`});
+D.forEach(([n,sub,a,b,c],i)=>{const y=34+i*42;g+=`<text x="8" y="${y+4}" font-size="12.5" fill="#15161c" font-weight="700">${n}</text><text x="8" y="${y+19}" font-size="11" fill="#4b4d5a">${sub}</text>`;
+ g+=a===b?`<circle cx="${X(a)}" cy="${y+6}" r="8" fill="${c}"/>`:`<rect x="${X(a)}" y="${y-2}" width="${X(b)-X(a)}" height="16" rx="8" fill="${c}"/>`;
+ g+=`<text x="${X(b)+12}" y="${y+11}" font-size="11.5" fill="${c}" font-weight="700">${a===b?a.toLocaleString('nb-NO'):a.toLocaleString('nb-NO')+'–'+b.toLocaleString('nb-NO')}</text>`});
+g+=`<text x="10" y="272" font-size="11.5" fill="#4b4d5a">Off the chart: new in 2002, 13 000–19 000 kr</text><text x="10" y="290" font-size="11.5" fill="#4b4d5a">Off the chart: sealed units, \$29k–\$55k+ asking</text></svg>`;
+$('valChart').innerHTML=g;}
+const KC=[
+['Keep originals in a bag','Swap the hard disk for an SSD on an IDE adapter, but keep the original disk, screws and cables labelled. A buyer can put it back.','<rect x="90" y="50" width="120" height="110" rx="6" fill="#fff" stroke="#8a8c98" stroke-width="2"/><rect x="90" y="50" width="120" height="18" fill="#e3ecfb"/><rect x="115" y="90" width="70" height="44" rx="3" fill="#6b6d78"/><text x="150" y="155" font-size="11" text-anchor="middle" fill="#4b4d5a">ORIGINAL HDD</text>'],
+['Only reversible changes','No drilling, cutting, paint or glue. No board swaps on this unit. Software changes are fine: they cost nothing in value.','<path d="M100 140 A50 50 0 1 1 200 140" stroke="#2f8a2f" stroke-width="10" fill="none"/><path d="M190 120 L200 145 L222 128" stroke="#2f8a2f" stroke-width="10" fill="none" stroke-linecap="round"/>'],
+['Keep it out of the sun','UV and heat turn white plastic yellow. The TV desk faces away from the window, which helps. Keep the vents on top clear.','<circle cx="90" cy="70" r="26" fill="#e0a100"/><path d="M120 80 L170 110" stroke="#e0a100" stroke-width="5" stroke-dasharray="6 5"/><path d="M180 150 A40 26 0 0 1 260 150 Z" fill="#f7f7f7" stroke="#bbb"/><path d="M160 100 L200 140" stroke="#d33a2c" stroke-width="7"/>'],
+['Save the backlight','The screen lamp wears with hours. Let it sleep at night and when nobody is home. HomeView already keeps it dark from 01:00 to 06:00.','<rect x="80" y="50" width="140" height="96" rx="6" fill="#f6f6f6" stroke="#c8c8c8"/><rect x="90" y="58" width="120" height="76" fill="#1b1b2a"/><path d="M160 80 A18 18 0 1 0 178 104 A14 14 0 1 1 160 80 Z" fill="#ffe14d"/><text x="150" y="168" font-size="12" text-anchor="middle" fill="#4b4d5a">01:00–06:00 dark</text>'],
+['Treat the arm gently','Move the screen by its edges, never yank it. Carry the iMac by the dome with two hands. A sinking arm is the costliest fault.','<path d="M150 170 Q170 130 162 80" stroke="#c4c4c4" stroke-width="10" fill="none" stroke-linecap="round"/><rect x="120" y="40" width="90" height="56" rx="5" fill="#f6f6f6" stroke="#c8c8c8"/><circle cx="214" cy="68" r="10" fill="#e8b48a"/>'],
+['Keep the paper trail','Photograph About This Mac, the serial and every upgrade. Keep receipts. A buyer pays more for a documented, working machine.','<rect x="100" y="44" width="100" height="126" rx="4" fill="#fff" stroke="#8a8c98" stroke-width="2"/>${[0,1,2,3,4].map(i=>`<rect x="114" y="${64+i*18}" width="${[72,60,70,50,64][i]}" height="6" rx="3" fill="#c9cad2"/>`).join("")}<circle cx="190" cy="150" r="16" fill="#2f8a2f"/><path d="M182 150 L188 156 L199 143" stroke="#fff" stroke-width="3.5" fill="none"/>'],
+];
+$('keepCards').innerHTML=KC.map(([t,p,g])=>`<article class="card">${scene(new Function('return `'+g+'`')(),'#f3f3f6')}<div class="cb"><b class="t">${t}</b><p>${p}</p></div></article>`).join('');
+
+</script></body></html>
