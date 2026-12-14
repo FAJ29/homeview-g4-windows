@@ -114,6 +114,24 @@ a{color:var(--aqua)}
 .welcome{font:300 54px "Helvetica Neue",Arial,sans-serif;color:#1f63d6}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}.win{transition:none}.dock button{transition:none}}
 footer{max-width:1240px;margin:30px auto 40px;padding:0 16px;font-size:14px;color:var(--mut)}
+
+/* dark page theme */
+:root{color-scheme:dark;--bg:#0b0c10;--ink:#e9ebf1;--mut:#a6abb9;--line:#3a3d48;--aqua:#6aa8ff;--card:#15171d}
+.stage{border-color:#2a2d36;box-shadow:none}
+.modes{background:#1a1c23;border-color:#3a3d48}
+.modes button{background:linear-gradient(#2a2d36,#1a1c23);color:#e9ebf1;border-right-color:#3a3d48}
+.modes button[aria-pressed=true]{background:linear-gradient(#5aa0ff,#1f63d6);color:#fff}
+.hint{background:rgba(20,22,28,.85);color:#c3c7d2}
+.info{background:rgba(18,20,26,.95);color:#e9ebf1;border-color:#3a3d48}
+.spec td{border-top-color:#2c2f3a}
+.btn{background:linear-gradient(#2c2f39,#1b1d24);color:#e9ebf1;border-color:#444855;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.btn[aria-pressed=true]{background:linear-gradient(#5aa0ff,#1f63d6);color:#fff;border-color:#1f63d6}
+.parts button{background:#181a21;color:#e9ebf1;border-color:#3a3d48}
+.parts button i{background:#1f63d6}
+.parts button[aria-pressed=true]{border-color:#e8771e;background:#2a1d12}
+.pin{background:#1f63d6}
+.mon{box-shadow:0 10px 30px rgba(0,0,0,.6);color-scheme:light}
+.os,.os textarea,.os input{color-scheme:light}.stick textarea{color:#222}
 </style>
 </head>
 <body>
