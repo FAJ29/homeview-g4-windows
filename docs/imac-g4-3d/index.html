@@ -19,10 +19,10 @@ h2{font-size:26px;line-height:1.2;margin:34px 0 6px}
 .back{font-size:15px}
 a{color:var(--aqua)}
 /* viewer */
-.stage{position:relative;height:min(68vh,640px);min-height:380px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#dfe1e8 60%,#c9ccd6 100%);border:1px solid var(--line);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.stage{position:relative;height:min(68vh,640px);min-height:380px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#2a2c34 0%,#121318 55%,#000 100%);border:1px solid #000;box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
-.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c9ccd6;font-weight:600}
 .modes{position:absolute;left:10px;top:10px;display:flex;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:1px 1px 0 rgba(0,0,0,.15)}
 .modes button{font:600 15px "IBM Plex Sans",sans-serif;border:0;border-right:1px solid #d0d2da;background:linear-gradient(#fff,#e6e8ee);padding:0 14px;min-height:44px;color:var(--ink);cursor:pointer}
 .modes button:last-child{border-right:0}
@@ -199,8 +199,9 @@ const home=()=>{cam.position.set(62,44,92);ctl.target.set(0,19,0);ctl.update()};
 scene.add(new THREE.HemisphereLight(0xffffff,0xb8bcc8,.55));
 const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(30,60,40);scene.add(sun);
 const fill=new THREE.DirectionalLight(0xdfe8ff,.35);fill.position.set(-40,20,-30);scene.add(fill);
-const ground=new THREE.Mesh(new THREE.CircleGeometry(400,64),new THREE.MeshStandardMaterial({color:0xd3d6de,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(15,48),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.12}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;scene.add(shadow);
+const rimL=new THREE.DirectionalLight(0x9fc4ff,.9);rimL.position.set(-20,40,-70);scene.add(rimL);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(400,64),new THREE.MeshStandardMaterial({color:0x0d0e12,roughness:.9,transparent:true,opacity:.0}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;scene.add(ground);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(15,48),new THREE.MeshBasicMaterial({color:0x8fa8d8,transparent:true,opacity:.10}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.02;scene.add(shadow);
 
 const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.35,metalness:0},o));
 const white=M(0xf7f7f5,{roughness:.18});
