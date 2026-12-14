@@ -269,7 +269,8 @@ details.ph8 summary.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wra
   <div class="box" style="--bc:var(--r)"><h3>Missing</h3><ul><li>Keyboard and mouse. Any USB set works.</li><li>Pro Speakers. The base speaker still works.</li><li>Install discs. Extra work, not a blocker.</li></ul></div>
 </div>
 <h3>Buying a used iMac G4: the checklist</h3>
-<p>Looking at a second-hand iMac G4? Run these 16 checks at the seller's place before you pay. It takes about 20 minutes. Bring a USB keyboard and mouse. Tick each step as you go; ticks stay on your phone. Steps with a red edge are deal-breakers.</p>
+<p>Looking at a second-hand iMac G4? Run these 17 checks at the seller's place before you pay. It takes about 20 minutes. Bring a USB keyboard and mouse. Tick each step as you go; ticks stay on your phone. Steps with a red edge are deal-breakers.</p>
+<div class="callout" style="--bc:var(--aqua)"><b>No iCloud lock on this era.</b> Activation Lock (the "iCloud lock") exists only on Macs with the Apple T2 chip or Apple silicon, running macOS 10.15 or later. An iMac G4 cannot have it. Two other locks can exist, and neither is a deal-breaker: an <b>Open Firmware password</b> (check 16) and a <b>user password</b> nobody remembers. The firmware password clears when you change the amount of RAM and then reset PRAM (hold Cmd-Option-P-R at start-up). A user password resets from the Mac OS X install disc: start from the disc, then Utilities (or Installer) &gt; Reset Password.</div>
 <ul class="checks" id="checks"></ul>
 </div></section>
 <section class="win" id="speed"><div class="tbar"><span>The speed decides the machine</span></div><div class="wb">
@@ -718,6 +719,7 @@ const CKG=[
 ]],
 ['F','The OS 9 question',[
  {t:'Restart and hold Option',p:['Apple logo','Restart'],h:'Right after the chime, hold Option (Alt) until disk icons appear.',ok:'A Mac OS 9 disk appears: this unit boots OS 9.',bad:'Only Mac OS X: click it, then the arrow, to start normally.'},
+ {t:'Watch for a firmware password',h:'Same restart as check 15: look at what appears while you hold Option.',ok:'Disk icons, and no password box.',bad:'A padlock or a password box: an Open Firmware password is set. Ask the seller to remove it, or clear it later: change the amount of RAM, then reset PRAM.'},
  {t:'Shut down and carry it home',p:['Apple logo','Shut Down'],h:'Wait for the fan to stop. Carry it by the dome with both hands, never by the screen or the arm.',ok:'All green? Pay and take it home.'},
 ]],
 ];
